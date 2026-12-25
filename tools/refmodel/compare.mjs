@@ -1,12 +1,11 @@
 // Drives the real app (index.html + scripts) through jsdom via the app's own test loader
 // (<APP_DIR>/tests/helpers/loadCalculator.js) and compares DOM outputs with refModel.mjs
-// for every case in cases.json (2026) or cases2027.json (2027: current law + reform scenario).
+// for every case in cases.json (2026) or cases2027.json (2027).
 //
 // Usage: node tools/refmodel/compare.mjs [--year=2027] [idPrefix]
 //        (npm run verify:refmodel / npm run verify:refmodel2027)
 //   APP_DIR=<path to an app directory>  – default: <repo>/app
-// Each case's input.year / input.reform2027 open the app with ?rok=…&projekt=1 (loader options);
-// input.revenuePrevYear fills „Przychód 2026”. Ryczałt availability (data-unavailable) is compared too.
+// Each case's input.year opens the app with ?rok=… (loader option). Availability (data-unavailable) is compared too.
 // Writes out/compare_out[_2027].json (per case) and out/compare_soft[_2027].json (holiday-month diffs).
 // Exit code 1 when there is any mismatch, crash or ZUS-summary diff outside KNOWN_DIFFS.
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -45,7 +44,7 @@ const filter = ARGS.find((a) => !a.startsWith('--'));
 // The app treats '.' as a thousands separator ("23121.12" → 2 312 112), so feed Polish decimal commas.
 const pl = (x) => String(x).replace('.', ',');
 export function runApp(inp, { breakdown = false } = {}) {
-  const c = loadCalculator({ year: inp.year || 2026, reform: !!inp.reform2027 });
+  const c = loadCalculator({ year: inp.year || 2026 });
   const errors = [];
   c.window.addEventListener('error', (e) => errors.push(String(e.message)));
   try {
@@ -79,7 +78,7 @@ export function runApp(inp, { breakdown = false } = {}) {
       if (f.otherContrib !== undefined && f.otherContrib !== null) c.setOtherContrib(pl(f.otherContrib));
       if (f.fourPlus) c.setFourPlus(true, f.fourPlusUsed ? pl(f.fourPlusUsed) : '');
     }
-    if (inp.reform2027 && inp.revenuePrevYear !== null && inp.revenuePrevYear !== undefined) c.setPrevYearRevenue(pl(inp.revenuePrevYear));
+
     const multi = inp.multiRate.enabled;
     if (multi) {
       c.enableMultipleRates(true);

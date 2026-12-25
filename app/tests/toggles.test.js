@@ -28,7 +28,6 @@ describe("Przełączniki: kliknięcie w samą grafikę (.slider) przełącza pol
         results[input.id] = [before !== input.checked, changes.length];
       });
       expect(results).toEqual({
-        reformToggle: [true, 1],
         zusEnabled: [true, 1],
         zusSickness: [true, 1],
         zusEmployment: [true, 1],

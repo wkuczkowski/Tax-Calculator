@@ -59,7 +59,7 @@
           </span>
           <div class="brand-text">
             <h1 class="brand-title">Kalkulator&nbsp;podatkowy</h1>
-            <span class="brand-sub" id="brandSub">Stan prawny na 24.09.2026</span>
+            <span class="brand-sub" id="brandSub">Stan prawny na 25.12.2026</span>
           </div>
         </div>
         <!-- Przełącznik roku podatkowego (opcje z taxYears.list() wstawia
@@ -142,80 +142,13 @@
           </h2>
         </div>
 
-        <!-- Rok podatkowy: prognozy i scenariusz projektu (np. 2027) -->
+        <!-- Rok podatkowy: prognozy (np. 2027) -->
         <fieldset class="card card-year" id="yearCard" hidden>
           <legend class="card-legend">Rok <span data-year-text>2027</span></legend>
           <p class="card-hint year-notice" id="yearNotice"></p>
           <p class="card-hint year-hint year-hint--card" data-year-hint hidden>
             <button type="button" class="link-btn"></button>
           </p>
-
-          <div class="field" id="reformField" hidden>
-            <div class="field-head field-head-toggle">
-              <span class="field-label-with-tip">
-                <label class="field-label" for="reformToggle" id="reformLabel">
-                  Projekt zmian 2027 (UD458 + UD116)
-                </label>
-                <span class="tip" data-tip>
-                  <button
-                    type="button"
-                    class="field-tooltip"
-                    aria-label="Projekt zmian — więcej informacji"
-                    aria-describedby="reformTooltip"
-                    aria-controls="reformTooltip"
-                    aria-expanded="false">
-                    <svg
-                      aria-hidden="true"
-                      xmlns="http://www.w3.org/2000/svg"
-                      width="14"
-                      height="14"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      stroke-width="2"
-                      stroke-linecap="round"
-                      stroke-linejoin="round">
-                      <circle cx="12" cy="12" r="10" />
-                      <line x1="12" y1="16" x2="12" y2="12" />
-                      <line x1="12" y1="8" x2="12.01" y2="8" />
-                    </svg>
-                  </button>
-                  <span class="field-tooltip-bubble" id="reformTooltip" role="tooltip">
-                    Nieuchwalone projekty: skala 12/24/32% (progi 130 i&nbsp;150&nbsp;tys.&nbsp;zł), danina 5% także od IP&nbsp;BOX, ryczałt: limit 250&nbsp;tys.&nbsp;€ przychodu z&nbsp;2026&nbsp;r., 17% ponad 300&nbsp;tys.&nbsp;€. Wyłączony = obowiązujące przepisy.
-                    <a class="tip-more" href="#info-reform" data-info-topic="info-reform">Więcej&nbsp;→</a>
-                  </span>
-                </span>
-              </span>
-              <label class="toggle-switch">
-                <input type="checkbox" id="reformToggle" aria-describedby="reformHint" />
-                <span class="slider"></span>
-              </label>
-            </div>
-            <p class="field-foot" id="reformHint"></p>
-          </div>
-
-          <div class="field" id="prevYearRevenueField" hidden>
-            <label class="field-label" for="prevYearRevenue">
-              Przychód z działalności w <span data-year-prev>2026</span>&nbsp;r.
-              (limit prawa do ryczałtu)
-            </label>
-            <div class="input-money">
-              <input
-                type="text"
-                id="prevYearRevenue"
-                inputmode="decimal"
-                autocomplete="off"
-                placeholder="= przychód roczny"
-                aria-describedby="prevYearRevenue-error prevYearRevenueHint" />
-              <span class="input-suffix" aria-hidden="true">zł</span>
-            </div>
-            <p
-              class="error-message"
-              id="prevYearRevenue-error"
-              role="alert"
-              aria-live="polite"></p>
-            <p class="field-foot" id="prevYearRevenueHint" aria-live="polite"></p>
-          </div>
         </fieldset>
 
         <fieldset class="card">
@@ -578,7 +511,7 @@
                         </svg>
                       </button>
                       <span class="field-tooltip-bubble" id="zusEmploymentTooltip" role="tooltip">
-                        Przy etacie z pensją ≥ minimalnej przez cały rok składki społeczne z działalności są dobrowolne — nie doliczamy ich (zdrowotna nadal należna). Dochód z etatu wpisz w „Inne dochody opodatkowane skalą”.
+                        Przy etacie z pensją ≥ minimalnej przez cały rok składki społeczne z działalności są dobrowolne — nie doliczamy ich (zdrowotną zwykle tak). Dochód z etatu wpisz w „Inne dochody opodatkowane skalą”.
                         <a class="tip-more" href="#info-zus-employment" data-info-topic="info-zus-employment">Więcej&nbsp;→</a>
                       </span>
                     </span>
@@ -1423,7 +1356,7 @@
           </h2>
         </div>
 
-        <!-- Rok z prognozami / scenariusz projektu -->
+        <!-- Rok z prognozami -->
         <div class="year-banner" id="yearBanner" role="note" hidden>
           <span class="year-banner-tag" id="yearBannerTag"></span>
           <span class="year-banner-text" id="yearBannerText"></span>

@@ -2702,7 +2702,7 @@ input.error {
 
 /* --------------------------------------------------------------------------
    tryb wielu lat: przełącznik roku, karta roku, baner, oznaczenia
-   „prognoza” / „projekt”, tabela stałych w „Założeniach”
+   „prognoza”, tabela stałych w „Założeniach”
    -------------------------------------------------------------------------- */
 /* przełącznik roku – wyraźny (etykieta „Rok podatkowy”, większe opcje);
    pod nim podpowiedź powrotu do roku rozliczanego (recenzja F10) */
@@ -2831,12 +2831,6 @@ input.error {
 .year-banner[hidden] {
   display: none;
 }
-.year-banner[data-kind="draft"] {
-  border-color: #e6c1b9;
-  border-left-color: var(--error);
-  background: var(--error-soft);
-  color: var(--error);
-}
 .year-banner-tag {
   font-family: var(--mono);
   font-size: 10.5px;
@@ -2858,7 +2852,7 @@ input.error {
   white-space: nowrap;
 }
 
-/* oznaczenie wyniku: „prognoza” / „projekt” / „niedostępny” (dymek) */
+/* oznaczenie wyniku: „prognoza” / „niedostępny” (dymek) */
 .row-status[hidden] {
   display: none;
 }
@@ -2883,7 +2877,6 @@ input.error {
   border-color: var(--warn);
   background: #f3e3b8;
 }
-.row-status[data-kind="draft"] .row-status-btn,
 .row-status[data-kind="unavailable"] .row-status-btn {
   border-color: #e6c1b9;
   background: var(--error-soft);
@@ -2893,9 +2886,8 @@ input.error {
   display: none;
 }
 
-/* ryczałt niedostępny wg projektu: kwota orientacyjna, poza rankingiem */
-.results-row.is-unavailable input[type="text"],
-.rates-total.is-unavailable #ratesTotalValue {
+/* wariant wspólny niedostępny: kwota orientacyjna, poza rankingiem */
+.results-row.is-unavailable input[type="text"] {
   color: var(--ink-4);
   text-decoration: line-through;
   text-decoration-thickness: 1px;
@@ -2904,9 +2896,6 @@ input.error {
   visibility: hidden;
 }
 
-.best-card-note--draft {
-  color: var(--error);
-}
 .best-card-note--forecast {
   color: var(--warn-ink);
 }
@@ -2962,9 +2951,6 @@ input.error {
   margin-top: 2px;
   color: var(--warn-ink);
 }
-.const-table tr[data-status="draft"] .const-final-by {
-  color: var(--error);
-}
 .status-badge {
   display: inline-block;
   padding: 1px 6px;
@@ -2982,11 +2968,6 @@ input.error {
   background: var(--warn-soft);
   color: var(--warn-ink);
 }
-.status-badge[data-status="draft"] {
-  background: var(--error-soft);
-  color: var(--error);
-}
-
 @media (max-width: 600px) {
   .year-switch-wrap {
     margin-right: 0;

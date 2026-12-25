@@ -1,11 +1,11 @@
-// Generates cases.json/expected.json (2026) and cases2027.json/expected2027.json (2027: current law
-// and the draft reform) using refModel.mjs.
+// Generates cases.json/expected.json (2026) and cases2027.json/expected2027.json (2027)
+// using refModel.mjs.
 // Run:   node tools/refmodel/genCases.mjs           – rewrites cases.json and expected.json
 //        node tools/refmodel/genCases.mjs --check   – regenerates in memory and reports whether the
 //                                                     committed files are up to date (exit 1 if not)
 // Both files are written one case per line, so `git diff` shows exactly which cases changed.
 import { readFileSync, writeFileSync } from 'node:fs';
-import { computeAll, DEFAULT_OPTIONS, EUR_RATE_2027_FORECAST, FAMILY_OPTIONS } from './refModel.mjs';
+import { computeAll, DEFAULT_OPTIONS, FAMILY_OPTIONS } from './refModel.mjs';
 
 const cases = [];
 let seq = 0;
@@ -214,10 +214,6 @@ const ALT = {
   wakacjeGlobalMaxMonth: { wakacjeMonthChoice: 'maxContribution' },
   wakacjePerVariantNoNone: { wakacjeAllowNone: false },
 };
-// 2027 only: the EUR rate of 1.10.2026 is not known yet (forecast 4,3750 = NBP 25.09.2026);
-// record how reform results move with the 24.09.2026 rate 4,3900.
-const ALT_2027 = { ...ALT, eurRate4_39: { eurRate: 4.39 } };
-
 function buildExpected(list, alts) {
   return list.map((c) => {
     const result = computeAll(c.input);
@@ -238,9 +234,8 @@ function buildExpected(list, alts) {
 const isGrosze = (x) => Number.isFinite(x) && /^-?\d+(\.\d{1,2})?$/.test(String(x));
 function checkGrosze(list) {
   for (const c of list) {
-    const { revenue, costs, otherScaleIncome, joint, multiRate, revenuePrevYear } = c.input;
+    const { revenue, costs, otherScaleIncome, joint, multiRate } = c.input;
     const amounts = [revenue, costs, otherScaleIncome, joint.spouseIncome, ...Object.values(multiRate.allocations)];
-    if (revenuePrevYear !== undefined && revenuePrevYear !== null) amounts.push(revenuePrevYear);
     const f = c.input.family;
     if (f) for (const x of [f.spouseLinearIncome, f.spouseContrib, f.otherContrib, f.fourPlusUsed]) if (x !== undefined && x !== null) amounts.push(x);
     const badAmount = amounts.find((x) => !isGrosze(x));
@@ -267,18 +262,18 @@ emit(cases, ALT, 'cases.json', 'expected.json',
   { generatedWith: DEFAULT_OPTIONS });
 
 // ===========================================================================
-// 2027 grid (current law and the draft reform UD458 + UD116) → cases2027.json / expected2027.json
+// 2027 grid → cases2027.json / expected2027.json
 // ===========================================================================
 const cases27 = [];
 let seq27 = 0;
-function add27(group, desc, inp, reform = false) {
+function add27(group, desc, inp) {
   seq27++;
   cases27.push({
     id: `${group}-${String(seq27).padStart(3, '0')}`,
     group,
-    desc: `${reform ? '[REFORM] ' : ''}${desc}`,
+    desc,
     input: {
-      year: 2027, reform2027: reform, revenuePrevYear: null,
+      year: 2027,
       revenue: 0, costs: 0, otherScaleIncome: 0,
       ipBox: { enabled: false, coeff: 0 },
       joint: { enabled: false, spouseIncome: 0 },
@@ -288,21 +283,18 @@ function add27(group, desc, inp, reform = false) {
     },
   });
 }
-const both = (group, desc, inp) => { add27(group, desc, inp, false); add27(group, desc, inp, true); };
 
 // Full ZUS 2027 (base 6 019,80, chorobowa): month 1 904,66 + FP 147,49 ⇒ S 22 855,92, FP 1 769,88.
 const S27 = 22855.92, FP27 = 1769.88, Z27 = r(S27 + FP27); // 24 625,80
-const EUR = EUR_RATE_2027_FORECAST;
-const LIM250 = r(250000 * EUR), LIM300 = r(300000 * EUR); // 1 093 750,00 / 1 312 500,00
 
-// 27A. scale bands: taxable base B = D − FP − S (full ZUS). Current law 30k/120k, reform 130k/150k, danina 1M.
+// 27A. scale bands: taxable base B = D − FP − S (full ZUS). Thresholds 30k/120k, danina 1M.
 for (const B of [0, 30000, 30000.01, 120000, 120000.01, 130000, 130000.01, 140000, 150000, 150000.01, 200000, 1000000, 1000000.01, 1100000]) {
-  both('27A', `scale base ${B} (D = B + 24 625,80) full ZUS`, { revenue: r(B + Z27) });
+  add27('27A', `scale base ${B} (D = B + 24 625,80) full ZUS`, { revenue: r(B + Z27) });
 }
-for (const B of [130000, 150000, 400000]) both('27A', `scale base ${B}, costs 30% of revenue`, { revenue: r((B + Z27) / 0.7), costs: r((B + Z27) / 0.7 - (B + Z27)) });
-both('27A', 'loss: revenue 20k, costs 30k', { revenue: 20000, costs: 30000 });
+for (const B of [130000, 150000, 400000]) add27('27A', `scale base ${B}, costs 30% of revenue`, { revenue: r((B + Z27) / 0.7), costs: r((B + Z27) / 0.7 - (B + Z27)) });
+add27('27A', 'loss: revenue 20k, costs 30k', { revenue: 20000, costs: 30000 });
 // 27A2. ZUS disabled (health only, 12 months × 445,50 minimum)
-for (const D of [0, 30000, 59400, 130000, 150000, 1000000, 1200000]) both('27A2', `income ${D} ZUS disabled`, { revenue: D, zus: { enabled: false } });
+for (const D of [0, 30000, 59400, 130000, 150000, 1000000, 1200000]) add27('27A2', `income ${D} ZUS disabled`, { revenue: D, zus: { enabled: false } });
 
 // 27B. ryczałt health tiers (PLN thresholds unchanged; art. 81 ust. 2g with S27)
 for (const P of [59999, 60000 + S27, r(60000 + S27 + 0.01), 150000, 300000 + S27, r(300000 + S27 + 0.01), 330000]) {
@@ -310,7 +302,7 @@ for (const P of [59999, 60000 + S27, r(60000 + S27 + 0.01), 150000, 300000 + S27
   add27('27B', `ryczałt revenue ${P} full ZUS, other 150k`, { revenue: P, otherScaleIncome: 150000 });
 }
 for (const P of [r(60000 + 5638.2), r(60000 + 5638.21)]) add27('27B', `ryczałt revenue ${P} pref ZUS all 2027 (start 2026-03-01 pref)`, { revenue: P, zus: { startDate: '2026-03-01', path: 'pref' } });
-both('27B', 'ryczałt revenue 300 000 + S, other 150k (reform scale on other income)', { revenue: r(300000 + S27 + 0.01), otherScaleIncome: 150000 });
+add27('27B', 'ryczałt revenue 300 000 + S, other 150k', { revenue: r(300000 + S27 + 0.01), otherScaleIncome: 150000 });
 
 // 27C. 8,5% / 12,5% around 100k
 for (const P of [99999, 100000, 100001, 150000]) add27('27C', `8.5/12.5 revenue ${P}`, { revenue: P });
@@ -319,7 +311,7 @@ for (const P of [99999, 100000, 100001, 150000]) add27('27C', `8.5/12.5 revenue 
 for (const D of [r(109102.04 + Z27), r(109102.05 + Z27), 300000, r(308163.26 + Z27), r(308163.27 + Z27), r(308163.28 + Z27), 500000]) {
   add27('27D', `linear health, revenue ${D}`, { revenue: D });
 }
-for (const D of [r(308163.27 + Z27), 800000]) both('27D', `linear health, revenue ${D}, IP BOX 50%`, { revenue: D, ipBox: { enabled: true, coeff: 50 } });
+for (const D of [r(308163.27 + Z27), 800000]) add27('27D', `linear health, revenue ${D}, IP BOX 50%`, { revenue: D, ipBox: { enabled: true, coeff: 50 } });
 
 // 27E. start dates × paths × chorobowa (carry-over from 2025/2026 into 2027)
 const STARTS27 = [null, '2025-01-01', '2025-01-15', '2025-08-15', '2026-03-01', '2026-10-15', '2027-01-01', '2027-01-02', '2027-06-15', '2027-12-31'];
@@ -329,7 +321,7 @@ for (const sd of STARTS27) for (const path of ['full', 'ulga', 'pref']) for (con
 }
 add27('27E', 'no start date but path ulga (ignored)', { revenue: 120000, costs: 20000, zus: { startDate: null, path: 'ulga' } });
 for (const sd of ['2025-08-15', '2026-03-01', '2026-10-15', '2027-01-01', '2027-06-15']) for (const path of ['full', 'ulga', 'pref']) {
-  add27('27E2', `start ${sd} path ${path}, income 200k`, { revenue: 200000, zus: { startDate: sd, path } }, true);
+  add27('27E2', `start ${sd} path ${path}, income 200k`, { revenue: 200000, zus: { startDate: sd, path } });
 }
 add27('27E', 'start 2028-01-01 → error (after the tax year)', { revenue: 100000, zus: { startDate: '2028-01-01', path: 'full' } });
 
@@ -355,70 +347,61 @@ const WAK27 = [[null, 'full'], ['2025-08-15', 'ulga'], ['2025-08-15', 'pref'], [
   ['2027-01-01', 'full'], ['2027-01-01', 'ulga'], ['2027-01-01', 'pref'], ['2027-06-15', 'full'], ['2027-06-15', 'ulga'], ['2027-06-15', 'pref'], ['2027-10-15', 'full'], ['2027-11-01', 'full']];
 for (const [sd, path] of WAK27) add27('27H', `wakacje, start ${sd} ${path}`, { revenue: 150000, costs: 20000, zus: { startDate: sd, path, wakacje: true } });
 add27('27H', 'wakacje, 2025-01-15 ulga (pref → full from Aug 2027), ryczałt revenue 70 000', { revenue: 70000, zus: { startDate: '2025-01-15', path: 'ulga', wakacje: true } });
-add27('27H', 'wakacje, full ZUS, reform', { revenue: 250000, zus: { wakacje: true } }, true);
+add27('27H', 'wakacje, full ZUS, rev 250k', { revenue: 250000, zus: { wakacje: true } });
 
 // 27I. other scale income
 for (const other of [0, 50000, 125000, 140000, 160000, 1200000]) {
-  for (const [rev, costs] of [[40000, 5000], [150000, 30000], [400000, 0]]) both('27I', `other ${other}, rev ${rev}, costs ${costs}`, { revenue: rev, costs, otherScaleIncome: other });
+  for (const [rev, costs] of [[40000, 5000], [150000, 30000], [400000, 0]]) add27('27I', `other ${other}, rev ${rev}, costs ${costs}`, { revenue: rev, costs, otherScaleIncome: other });
 }
-both('27I', 'other 100k, rev 15k (ryczałt surplus social → scale)', { revenue: 15000, otherScaleIncome: 100000 });
-both('27I', 'other 135k, rev 20k (S > income), ulga 2027-01-01', { revenue: 20000, otherScaleIncome: 135000, zus: { startDate: '2027-01-01', path: 'ulga' } });
+add27('27I', 'other 100k, rev 15k (ryczałt surplus social → scale)', { revenue: 15000, otherScaleIncome: 100000 });
+add27('27I', 'other 135k, rev 20k (S > income), ulga 2027-01-01', { revenue: 20000, otherScaleIncome: 135000, zus: { startDate: '2027-01-01', path: 'ulga' } });
 
-// 27J. joint taxation (reform: 2 × T(½) ⇒ 260k / 300k)
+// 27J. joint taxation (2 × T(½))
 for (const sp of [0, 100000, 250000]) for (const [rev, costs, other] of [[200000, 0, 0], [r(300000 + Z27), 0, 0], [600000, 100000, 50000]]) {
-  both('27J', `joint spouse ${sp}, rev ${rev}, costs ${costs}, other ${other}`, { revenue: rev, costs, otherScaleIncome: other, joint: { enabled: true, spouseIncome: sp } });
+  add27('27J', `joint spouse ${sp}, rev ${rev}, costs ${costs}, other ${other}`, { revenue: rev, costs, otherScaleIncome: other, joint: { enabled: true, spouseIncome: sp } });
 }
-both('27J', 'joint, JDG base 260 000 exactly, spouse 0', { revenue: r(260000 + Z27), joint: { enabled: true, spouseIncome: 0 } });
-both('27J', 'joint + IP BOX 60%, spouse 40k', { revenue: 300000, costs: 20000, ipBox: { enabled: true, coeff: 60 }, joint: { enabled: true, spouseIncome: 40000 } });
-both('27J', 'joint + 1.3M revenue (danina, spouse 20k)', { revenue: 1300000, joint: { enabled: true, spouseIncome: 20000 } });
+add27('27J', 'joint, JDG base 260 000 exactly, spouse 0', { revenue: r(260000 + Z27), joint: { enabled: true, spouseIncome: 0 } });
+add27('27J', 'joint + IP BOX 60%, spouse 40k', { revenue: 300000, costs: 20000, ipBox: { enabled: true, coeff: 60 }, joint: { enabled: true, spouseIncome: 40000 } });
+add27('27J', 'joint + 1.3M revenue (danina, spouse 20k)', { revenue: 1300000, joint: { enabled: true, spouseIncome: 20000 } });
 
-// 27K. IP BOX, incl. danina base extension (UD116)
+// 27K. IP BOX, incl. qualified income in the danina base (art. 30h ust. 2 pkt 4 uPIT from 2027)
 for (const coeff of [50, 100]) for (const [rev, costs, other] of [[400000, 50000, 0], [1200000, 0, 0], [1500000, 0, 150000], [200000, 0, 150000]]) {
-  both('27K', `IP BOX ${coeff}%, rev ${rev}, costs ${costs}, other ${other}`, { revenue: rev, costs, otherScaleIncome: other, ipBox: { enabled: true, coeff } });
+  add27('27K', `IP BOX ${coeff}%, rev ${rev}, costs ${costs}, other ${other}`, { revenue: rev, costs, otherScaleIncome: other, ipBox: { enabled: true, coeff } });
 }
 // qualified income just around 1 000 000 with coefficient 100% (income after FP only, KUP method)
-both('27K', 'IP BOX 100%, income so that qualified ≈ 1 000 000', { revenue: r(1000000 + FP27 + S27), ipBox: { enabled: true, coeff: 100 } });
-both('27K', 'IP BOX 80%, other 1.1M (danina from other income + IP)', { revenue: 500000, otherScaleIncome: 1100000, ipBox: { enabled: true, coeff: 80 } });
+add27('27K', 'IP BOX 100%, income so that qualified ≈ 1 000 000', { revenue: r(1000000 + FP27 + S27), ipBox: { enabled: true, coeff: 100 } });
+add27('27K', 'IP BOX 80%, other 1.1M (danina from other income + IP)', { revenue: 500000, otherScaleIncome: 1100000, ipBox: { enabled: true, coeff: 80 } });
 
-// 27R. reform ryczałt EUR rules (eligibility 250 000 EUR on 2026 revenue; 17% above 300 000 EUR)
-const RY = (desc, inp) => both('27R', desc, inp);
-RY(`2026 revenue = 250k EUR limit ${LIM250} (eligible)`, { revenue: 500000, revenuePrevYear: LIM250 });
-RY(`2026 revenue = limit + 0,01 (ineligible)`, { revenue: 500000, revenuePrevYear: r(LIM250 + 0.01) });
-RY('2026 revenue empty → form revenue = limit (eligible)', { revenue: LIM250 });
-RY('2026 revenue empty → form revenue = limit + 0,01 (ineligible)', { revenue: r(LIM250 + 0.01) });
-RY('2026 revenue 0 typed, revenue 2M (eligible, 17% on excess)', { revenue: 2000000, revenuePrevYear: 0 });
-RY('start 2027-03-01, revenue 2M, 2026 revenue empty (eligible: new business)', { revenue: 2000000, zus: { startDate: '2027-03-01', path: 'full' } });
-RY('start 2027-03-01, revenue 2M, 2026 revenue 1.5M typed (new business ⇒ still eligible)', { revenue: 2000000, revenuePrevYear: 1500000, zus: { startDate: '2027-03-01', path: 'full' } });
-RY('start 2026-10-15 ulga, 2026 revenue 1.2M (ineligible)', { revenue: 800000, revenuePrevYear: 1200000, zus: { startDate: '2026-10-15', path: 'ulga' } });
-for (const P of [LIM300, r(LIM300 + 0.01), 1500000, 2500000]) RY(`revenue ${P} vs 300k EUR ${LIM300}, 2026 revenue 500k`, { revenue: P, revenuePrevYear: 500000 });
-RY('revenue 1.5M, other 100k (surplus social → scale), 2026 revenue 500k', { revenue: 1500000, otherScaleIncome: 100000, revenuePrevYear: 500000 });
-RY('revenue 1.5M, pref ZUS 2026-03-01, 2026 revenue 500k', { revenue: 1500000, revenuePrevYear: 500000, zus: { startDate: '2026-03-01', path: 'pref' } });
-RY('multi 12%: 1M + 8.5-12.5: 500k, 2026 revenue 600k (excess split proportionally)', { revenue: 1500000, revenuePrevYear: 600000, multiRate: { enabled: true, allocations: { '12': 1000000, '8.5-12.5': 500000 } } });
-RY('multi 3%: 1.4M + 17%: 100k, 2026 revenue 600k', { revenue: 1500000, revenuePrevYear: 600000, multiRate: { enabled: true, allocations: { '3': 1400000, '17': 100000 } } });
-RY('multi below 300k EUR, 2026 revenue 1.2M (ineligible multi too)', { revenue: 400000, revenuePrevYear: 1200000, multiRate: { enabled: true, allocations: { '12': 200000, '8.5': 200000 } } });
-RY('everything: IP 40%, joint 60k, other 50k, multi, 2026 revenue 1.1M', { revenue: 1350000, costs: 30000, otherScaleIncome: 50000, revenuePrevYear: 1100000, ipBox: { enabled: true, coeff: 40 }, joint: { enabled: true, spouseIncome: 60000 }, multiRate: { enabled: true, allocations: { '12': 1000000, '8.5-12.5': 350000 } } });
+// 27R. high ryczałt revenue (up to and above 2 mln EUR = 8 754 000 zł; the limit itself is not modelled)
+for (const P of [1093750, 1312500.01, 2500000, 8754000, 9000000]) add27('27R', `ryczałt revenue ${P}`, { revenue: P });
+add27('27R', 'start 2027-03-01, revenue 2M', { revenue: 2000000, zus: { startDate: '2027-03-01', path: 'full' } });
+add27('27R', 'revenue 1.5M, other 100k (surplus social → scale)', { revenue: 1500000, otherScaleIncome: 100000 });
+add27('27R', 'multi 12%: 1M + 8.5-12.5: 500k', { revenue: 1500000, multiRate: { enabled: true, allocations: { '12': 1000000, '8.5-12.5': 500000 } } });
+add27('27R', 'multi 3%: 1.4M + 17%: 100k', { revenue: 1500000, multiRate: { enabled: true, allocations: { '3': 1400000, '17': 100000 } } });
+add27('27R', 'everything: IP 40%, joint 60k, other 50k, multi', { revenue: 1350000, costs: 30000, otherScaleIncome: 50000, ipBox: { enabled: true, coeff: 40 }, joint: { enabled: true, spouseIncome: 60000 }, multiRate: { enabled: true, allocations: { '12': 1000000, '8.5-12.5': 350000 } } });
 
-// 27L. multi-rate (health tier, proportional deductions) – current law and reform
+// 27L. multi-rate (health tier, proportional deductions)
 for (const alloc of [{ '12': 100000, '8.5': 100000 }, { '8.5-12.5': 150000, '12': 50000 }, { '5.5': 40000, '8.5': r(20000 + S27) }, { '5.5': 40000, '8.5': r(20000 + S27 + 0.01) }]) {
   const tot = r(Object.values(alloc).reduce((a, b) => a + b, 0));
-  both('27L', `multi ${JSON.stringify(alloc)}`, { revenue: tot, multiRate: { enabled: true, allocations: alloc } });
+  add27('27L', `multi ${JSON.stringify(alloc)}`, { revenue: tot, multiRate: { enabled: true, allocations: alloc } });
 }
 
 // 27N. misc
 add27('27N', 'zero everything', { revenue: 0 });
 add27('27N', 'start 2027-12-31 full, revenue 5k (1-day month)', { revenue: 5000, zus: { startDate: '2027-12-31', path: 'full' } });
 add27('27N', 'ZUS disabled, start 2027-07-01 (health 6 months)', { revenue: 100000, zus: { enabled: false, startDate: '2027-07-01', path: 'ulga' } });
-both('27N', 'HAND-CHECK Y1: full ZUS, revenue 200 000 (skala/liniowy/ryczałt 12%)', { revenue: 200000 });
+add27('27N', 'HAND-CHECK Y1: full ZUS, revenue 200 000 (skala/liniowy/ryczałt 12%)', { revenue: 200000 });
 add27('27N', 'HAND-CHECK Y2: start 2026-10-15 ulga, revenue 90 000, costs 10 000', { revenue: 90000, costs: 10000, zus: { startDate: '2026-10-15', path: 'ulga' } });
-add27('27N', 'HAND-CHECK Y3: joint, revenue 400 000, costs 50 000, spouse 60 000', { revenue: 400000, costs: 50000, joint: { enabled: true, spouseIncome: 60000 } }, true);
-add27('27N', 'HAND-CHECK Y4: ryczałt 1.5M, 2026 revenue 800k, 2025-08-15 pref', { revenue: 1500000, revenuePrevYear: 800000, zus: { startDate: '2025-08-15', path: 'pref' } }, true);
+add27('27N', 'HAND-CHECK Y3: joint, revenue 400 000, costs 50 000, spouse 60 000', { revenue: 400000, costs: 50000, joint: { enabled: true, spouseIncome: 60000 } });
+add27('27N', 'HAND-CHECK Y4: ryczałt 1.5M, 2025-08-15 pref', { revenue: 1500000, zus: { startDate: '2025-08-15', path: 'pref' } });
+add27('27N', 'HAND-CHECK Y5: IP BOX 100%, revenue 1.5M (danina from qualified income)', { revenue: 1500000, ipBox: { enabled: true, coeff: 100 } });
 
-emit(cases27, ALT_2027, 'cases2027.json', 'expected2027.json',
-  { note: 'Inputs for refModel.mjs computeAll(), tax year 2027. reform2027 = draft UD458 + UD116 scenario; revenuePrevYear = 2026 revenue for the 250 000 EUR ryczałt limit (null = revenue). ipBox.coeff in percent. Amounts annual PLN.', options: DEFAULT_OPTIONS, eurRate: EUR_RATE_2027_FORECAST },
-  { generatedWith: DEFAULT_OPTIONS, eurRate: EUR_RATE_2027_FORECAST });
+emit(cases27, ALT, 'cases2027.json', 'expected2027.json',
+  { note: 'Inputs for refModel.mjs computeAll(), tax year 2027. ipBox.coeff in percent. Amounts annual PLN.', options: DEFAULT_OPTIONS },
+  { generatedWith: DEFAULT_OPTIONS });
 
 // ===========================================================================
-// Family grid (ulga na dzieci, samotny rodzic, małżonkowie, ulga 4+), 2026 + 2027 (+ reform)
+// Family grid (ulga na dzieci, samotny rodzic, małżonkowie, ulga 4+), 2026 + 2027
 //   → casesFamily.json / expectedFamily.json
 // ===========================================================================
 const casesF = [];
@@ -431,14 +414,14 @@ function addF(group, desc, inp, fam) {
   casesF.push({
     id: `${group}-${String(seqF).padStart(3, '0')}`,
     group,
-    desc: `${year === 2027 ? (inp.reform2027 ? '[2027 REFORM] ' : '[2027] ') : ''}${desc}`,
+    desc: `${year === 2027 ? '[2027] ' : ''}${desc}`,
     input: {
-      ...(year === 2027 ? { year: 2027, reform2027: !!inp.reform2027, revenuePrevYear: inp.revenuePrevYear ?? null } : {}),
+      ...(year === 2027 ? { year: 2027 } : {}),
       revenue: 0, costs: 0, otherScaleIncome: 0,
       ipBox: { enabled: false, coeff: 0 },
       joint: { enabled: false, spouseIncome: 0 },
       multiRate: { enabled: false, allocations: {} },
-      ...Object.fromEntries(Object.entries(inp).filter(([k]) => !['year', 'reform2027', 'revenuePrevYear'].includes(k))),
+      ...Object.fromEntries(Object.entries(inp).filter(([k]) => k !== 'year')),
       zus: Z(inp.zus),
       family: { status: 'other', children: [], share: null, spouseLinRycz: false, spouseLinearIncome: 0, spouseContrib: null, otherContrib: null, fourPlus: false, fourPlusUsed: 0, ...fam },
     },
@@ -568,26 +551,26 @@ addF('FH', '4+, big income 1.2M (danina without exempt revenue), 4 children', { 
 addF('FH', '4+, ulga na start 2026-05-01, 4 children, rev 100k', { revenue: 100000, zus: { startDate: '2026-05-01', path: 'ulga' } }, { status: 'other', children: KIDS(4), fourPlus: true });
 addF('FH', '4+, other income 30k, used 30k, 6 children, rev 90k', { revenue: 90000, otherScaleIncome: 30000 }, { status: 'other', children: KIDS(6), fourPlus: true, fourPlusUsed: 30000 });
 
-// FI. 2027 current law and reform
-for (const reform of [false, true]) {
-  const y = { year: 2027, reform2027: reform };
+// FI. 2027
+{
+  const y = { year: 2027 };
   addF('FI', 'status other, 2 children, rev 150k', { ...y, revenue: 150000 }, { status: 'other', children: KIDS(2) });
   addF('FI', 'single parent, 1 child, other 60k, rev 100k', { ...y, revenue: 100000, otherScaleIncome: 60000 }, { status: 'single', children: [KID()] });
   addF('FI', 'single parent, 3 children, rev 320k', { ...y, revenue: 320000 }, { status: 'single', children: KIDS(3) });
   addF('FI', 'married joint, spouse 80k, 3 children, rev 260k', { ...y, revenue: 260000, joint: { enabled: true, spouseIncome: 80000 } }, { status: 'married', children: KIDS(3) });
   addF('FI', 'married separate, spouse 140k, 1 child... limit exceeded', { ...y, revenue: 90000, joint: { enabled: false, spouseIncome: 140000 } }, { status: 'married', children: [KID()] });
   addF('FI', '5 children, ulga start 2027-01-01, rev 60k (refund, cap)', { ...y, revenue: 60000, zus: { startDate: '2027-01-01', path: 'ulga' } }, { status: 'other', children: KIDS(5) });
-  addF('FI', 'IP BOX 60% single parent, 2 children, rev 1.2M (danina incl. IP in reform)', { ...y, revenue: 1200000, ipBox: { enabled: true, coeff: 60 } }, { status: 'single', children: KIDS(2) });
+  addF('FI', 'IP BOX 60% single parent, 2 children, rev 1.2M (danina incl. IP)', { ...y, revenue: 1200000, ipBox: { enabled: true, coeff: 60 } }, { status: 'single', children: KIDS(2) });
   addF('FI', '4+, 4 children, rev 150k (8,5/12,5), used 10k', { ...y, revenue: 150000 }, { status: 'other', children: KIDS(4), fourPlus: true, fourPlusUsed: 10000 });
   addF('FI', 'liniowy RD7-like: 5 children, other 10k, rev 150k', { ...y, revenue: 150000, otherScaleIncome: 10000 }, { status: 'other', children: KIDS(5) });
-  addF('FI', 'single parent, scale 140k band (reform 24%), 2 children', { ...y, revenue: 180000 }, { status: 'single', children: KIDS(2) });
+  addF('FI', 'single parent, rev 180k, 2 children', { ...y, revenue: 180000 }, { status: 'single', children: KIDS(2) });
 }
-for (const B of [130000, 150000]) addF('FI', `reform, single parent, other ${B * 2} (2 × T(½) at the reform thresholds), 1 child, rev 50k`, { year: 2027, reform2027: true, revenue: 50000, otherScaleIncome: B * 2 }, { status: 'single', children: [KID()] });
-addF('FI', 'reform 17% surcharge + 4+: ryczałt 1.5M, 2026 revenue 500k, 4 children', { year: 2027, reform2027: true, revenue: 1500000, revenuePrevYear: 500000 }, { status: 'other', children: KIDS(4), fourPlus: true });
+for (const O of [240000, 260000]) addF('FI', `single parent, other ${O} (2 × T(½)), 1 child, rev 50k`, { year: 2027, revenue: 50000, otherScaleIncome: O }, { status: 'single', children: [KID()] });
+addF('FI', '4+: ryczałt 1.5M, 4 children', { year: 2027, revenue: 1500000 }, { status: 'other', children: KIDS(4), fourPlus: true });
 {
-  const e = limitEdge(casesFInput({ year: 2027, reform2027: true }, { status: 'other', children: [KID()] }), 'taxScale');
-  addF('FI', 'reform, other, 1 child, skala at the 56k limit', { year: 2027, reform2027: true, revenue: e[0] }, { status: 'other', children: [KID()] });
-  addF('FI', 'reform, other, 1 child, skala limit + 0,01', { year: 2027, reform2027: true, revenue: e[1] }, { status: 'other', children: [KID()] });
+  const e = limitEdge(casesFInput({ year: 2027 }, { status: 'other', children: [KID()] }), 'taxScale');
+  addF('FI', 'other, 1 child, skala at the 56k limit', { year: 2027, revenue: e[0] }, { status: 'other', children: [KID()] });
+  addF('FI', 'other, 1 child, skala limit + 0,01', { year: 2027, revenue: e[1] }, { status: 'other', children: [KID()] });
 }
 
 // FJ. 2027 current law: statuses × children × ZUS carried over from 2026/started in 2027, other income
@@ -595,8 +578,8 @@ for (const [st, extra] of STATUSES) for (const kids of [[KID()], KIDS(2), KIDS(4
   addF('FJ', `status ${st}, ${kids.length} child(ren), ZUS ${zus.path} from ${zus.startDate}, rev 70k, other 25k`, { year: 2027, revenue: 70000, otherScaleIncome: 25000, zus, ...extra }, { status: st, children: kids });
 }
 for (const R of [60000, r(60000 + 22855.92), r(60000 + 22855.92 + 0.01)]) addF('FJ', `4+ 2027, ryczałt tier edge (revenue ${R}, tier from full revenue), 4 children`, { year: 2027, revenue: R }, { status: 'other', children: KIDS(4), fourPlus: true });
-addF('FJ', '2027 reform: joint + IP BOX 40% + 4+, spouse 30k, 4 children, rev 400k', { year: 2027, reform2027: true, revenue: 400000, ipBox: { enabled: true, coeff: 40 }, joint: { enabled: true, spouseIncome: 30000 } }, { status: 'married', children: KIDS(4), fourPlus: true });
-addF('FJ', '2027 reform: single parent + 4+, 5 children, other 70k, rev 200k', { year: 2027, reform2027: true, revenue: 200000, otherScaleIncome: 70000 }, { status: 'single', children: KIDS(5), fourPlus: true, fourPlusUsed: 40000 });
+addF('FJ', '2027: joint + IP BOX 40% + 4+, spouse 30k, 4 children, rev 400k', { year: 2027, revenue: 400000, ipBox: { enabled: true, coeff: 40 }, joint: { enabled: true, spouseIncome: 30000 } }, { status: 'married', children: KIDS(4), fourPlus: true });
+addF('FJ', '2027: single parent + 4+, 5 children, other 70k, rev 200k', { year: 2027, revenue: 200000, otherScaleIncome: 70000 }, { status: 'single', children: KIDS(5), fourPlus: true, fourPlusUsed: 40000 });
 addF('FJ', '2027: married, spouse on ryczałt with 0 scale income, user skala loss, 2 children', { year: 2027, revenue: 20000, costs: 40000, joint: { enabled: false, spouseIncome: 0 } }, { status: 'married', children: KIDS(2), spouseLinRycz: true });
 addF('FJ', '2026: other, 1 disabled child, rev 500k liniowy', { revenue: 500000 }, { status: 'other', children: [KID(12, { disabled: true })] });
 addF('FJ', '2026: other, 1 child 12m + share 60%, other 30k, rev 40k', { revenue: 40000, otherScaleIncome: 30000 }, { status: 'other', children: [KID()], share: 60 });
@@ -609,7 +592,7 @@ addF('FJ', '2026: multi-rate with children (no 4+), 3 children, other 20k', { re
 addF('FN', 'HAND-CHECK R1: single parent, 1 child, other 60k, rev 100k, ZUS off (research §4.2)', { revenue: 100000, otherScaleIncome: 60000, zus: { enabled: false } }, { status: 'single', children: [KID()] });
 addF('FN', 'HAND-CHECK R2: married separate, spouse 50k, 3 children (3rd 5 months), rev 180k costs 30k', { revenue: 180000, costs: 30000, joint: { enabled: false, spouseIncome: 50000 } }, { status: 'married', children: [KID(), KID(), KID(5)] });
 addF('FN', 'HAND-CHECK R3: 4+, 4 children, ryczałt 8,5/12,5, rev 150k, used 20k, other 30k', { revenue: 150000, otherScaleIncome: 30000 }, { status: 'other', children: KIDS(4), fourPlus: true, fourPlusUsed: 20000 });
-addF('FN', 'HAND-CHECK R4: 2027 reform, liniowy vs skala, 5 children, other 10k, rev 150k', { year: 2027, reform2027: true, revenue: 150000, otherScaleIncome: 10000 }, { status: 'other', children: KIDS(5) });
+addF('FN', 'HAND-CHECK R4: 2027, liniowy vs skala, 5 children, other 10k, rev 150k', { year: 2027, revenue: 150000, otherScaleIncome: 10000 }, { status: 'other', children: KIDS(5) });
 
 function casesFInput(base, fam) {
   const tmp = { length: casesF.length };
@@ -621,15 +604,15 @@ function casesFInput(base, fam) {
 }
 
 const ALT_FAMILY = {
-  ...ALT_2027,
+  ...ALT,
   familySingleParentLimitLiteral: { family: { singleParentLimitLinRycz: 'literal' } },
   familyLinearLinCapZero_RD6: { family: { linearLinMethodCapSocial: 'zero' } },
   familyCapExcludesUndeductedHealth_RD6: { family: { capIncludesUndeductedHealth: false } },
   familyEstimateContribAtZeroIncome: { family: { estimateContribWhenZeroIncome: true } },
 };
 emit(casesF, ALT_FAMILY, 'casesFamily.json', 'expectedFamily.json',
-  { note: 'Family-relief grid for refModel.mjs computeAll() (2026, 2027, 2027 reform). input.family: status, children [{months, disabled, adult}], share (other), spouse fields (spouse scale income = joint.spouseIncome), otherContrib/spouseContrib (null = estimate), fourPlus, fourPlusUsed. Amounts annual PLN.', options: DEFAULT_OPTIONS, familyOptions: FAMILY_OPTIONS, eurRate: EUR_RATE_2027_FORECAST },
-  { generatedWith: DEFAULT_OPTIONS, familyOptions: FAMILY_OPTIONS, eurRate: EUR_RATE_2027_FORECAST });
+  { note: 'Family-relief grid for refModel.mjs computeAll() (2026, 2027). input.family: status, children [{months, disabled, adult}], share (other), spouse fields (spouse scale income = joint.spouseIncome), otherContrib/spouseContrib (null = estimate), fourPlus, fourPlusUsed. Amounts annual PLN.', options: DEFAULT_OPTIONS, familyOptions: FAMILY_OPTIONS },
+  { generatedWith: DEFAULT_OPTIONS, familyOptions: FAMILY_OPTIONS });
 
 if (process.argv.includes('--check')) {
   const read = (u) => { try { return readFileSync(u, 'utf8'); } catch { return ''; } };

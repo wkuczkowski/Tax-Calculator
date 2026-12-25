@@ -4,22 +4,19 @@
  * Każdy rok ma własny, zamrożony zestaw stałych (TAX_CONSTANTS_BY_YEAR) i
  * metadane każdej stałej (TAX_CONSTANTS_META_BY_YEAR):
  * - status: "final" (wartość z ogłoszonego aktu / obowiązujących przepisów),
- *   "forecast" (prognoza albo nasze wyliczenie – akt jeszcze nie wydany),
- *   "draft" (wartość z projektu ustawy);
+ *   "forecast" (prognoza albo nasze wyliczenie – akt jeszcze nie ogłoszony);
  * - source: akt, obwieszczenie albo metoda wyliczenia;
- * - finalBy: kiedy wartość stanie się ostateczna (dla forecast / draft);
+ * - finalBy: kiedy wartość stanie się ostateczna (dla forecast);
  * - finalByMonth: najpóźniejszy spodziewany miesiąc (RRRR-MM) – z niego UI
  *   buduje zakres „staną się ostateczne między … a …” (prognozy).
- * Scenariusze (TAX_SCENARIOS) to nakładki na stałe jednego roku, np.
- * „Projekt zmian 2027 (UD458 + UD116)” – domyślnie wyłączone.
  *
  * Aktywny zestaw stałych (TAX_CONSTANTS) wybiera warstwa UI (script.js)
- * funkcją taxYears.setActive(rok, scenariusz). Funkcje obliczeń (taxMath,
+ * funkcją taxYears.setActive(rok). Funkcje obliczeń (taxMath,
  * script.js) czytają wyłącznie TAX_CONSTANTS – bez wartości zaszytych na
  * konkretny rok. Data „dzisiaj” nie występuje w obliczeniach: regułę roku
  * domyślnego (taxYears.getDefaultYear) wywołuje UI z datą jako parametrem.
  *
- * Rok 2026 – stan prawny 24.09.2026 (brak zmian w trakcie roku
+ * Rok 2026 – stan prawny 25.12.2026 (brak zmian w trakcie roku
  * wpływających na poniższe wartości). Składka zdrowotna:
  * - skala, liniowy, IP BOX: rok składkowy 02.2026–01.2027 (od EFFECTIVE_FROM),
  *   który odpowiada dochodom ze stycznia–grudnia 2026;
@@ -30,11 +27,12 @@
  * - Składka zdrowotna 2026 (ZUS): https://www.zus.pl/-/informacja-w-sprawie-podstawy-wymiaru-sk%C5%82adki-oraz-kwoty-sk%C5%82adki-na-ubezpieczenie-zdrowotne-w-2026-r.
  * - LINEAR_HEALTH_DEDUCTION_LIMIT (14100 PLN), M.P. 2025 poz. 1274: https://monitorpolski.gov.pl/MP/2025/1274
  * - Składki społeczne ZUS 2026 (ZUS, 30.12.2025): https://www.zus.pl/-/nowe-wysoko%C5%9Bci-sk%C5%82adek-na-ubezpieczenia-spo%C5%82eczne-w-2026-r.
- * - Ustawa o systemie ubezpieczeń społecznych, t.j. Dz.U. 2026 poz. 199: https://api.sejm.gov.pl/eli/acts/DU/2026/199/text.pdf
- * - Prawo przedsiębiorców (art. 18 – ulga na start), t.j. Dz.U. 2025 poz. 1480: https://api.sejm.gov.pl/eli/acts/DU/2025/1480/text.pdf
+ * - Ustawa o systemie ubezpieczeń społecznych, t.j. Dz.U. 2026 poz. 1474: https://api.sejm.gov.pl/eli/acts/DU/2026/1474/text.pdf
+ * - Prawo przedsiębiorców (art. 18 – ulga na start), t.j. Dz.U. 2026 poz. 1484: https://api.sejm.gov.pl/eli/acts/DU/2026/1484/text.pdf
  *
- * Rok 2027 – stan na 25.09.2026, raporty docs/prawo/research-2027.md
- * (stałe, statusy) i docs/prawo/research-2027-reformy.md (UD458/UD116).
+ * Rok 2027 – stan prawny 25.12.2026: rejestr decyzji
+ * (docs/decyzje/decyzje-implementacyjne.md, sekcja 13), wcześniejsze ustalenia:
+ * docs/prawo/research-2027.md i docs/prawo/research-2027-reformy.md.
  */
 
 /* ==================================================
@@ -42,7 +40,7 @@
 ================================================== */
 const TAX_CONSTANTS_2026 = {
   // Data weryfikacji stanu prawnego (jedno źródło dla nagłówka, eksportu i „Założeń”)
-  LEGAL_STATUS_DATE: "24.09.2026",
+  LEGAL_STATUS_DATE: "25.12.2026",
 
   // Początek roku składkowego 2026/27 dla skali, liniowego i IP BOX
   // (pełny rok liczony stawkami od lutego 2026; ryczałt wg roku kalendarzowego)
@@ -79,7 +77,7 @@ const TAX_CONSTANTS_2026 = {
   SOLIDARITY_THRESHOLD: 1000000, // Próg daniny solidarnościowej
   SOLIDARITY_RATE: 0.04, // Danina solidarnościowa 4%
   // Czy dochód kwalifikowany IP BOX (art. 30ca) wchodzi do podstawy daniny
-  // (obecnie nie – art. 30h ust. 2, katalog zamknięty; projekt UD116: tak)
+  // (2026: nie – art. 30h ust. 2, katalog zamknięty; od 2027: tak – zob. niżej)
   SOLIDARITY_INCLUDES_IP_BOX: false,
 
   // Stawki podatku liniowego i IP BOX
@@ -91,6 +89,10 @@ const TAX_CONSTANTS_2026 = {
   HEALTH_RATE_SCALE: 0.09, // Stawka zdrowotna dla skali podatkowej (9%)
   HEALTH_RATE_LINEAR: 0.049, // Stawka zdrowotna dla podatku liniowego (4.9%)
   HEALTH_RATE_RYCZALT: 0.09, // Stawka zdrowotna dla ryczałtu (9%)
+  // Zwolnienie ze zdrowotnej z działalności (art. 82 ust. 9b u.ś.o.z.): etat z podstawą
+  // nie wyższą niż minimalne wynagrodzenie, ryczałt i miesięczny przychód do tej części
+  // minimalnego wynagrodzenia z 1 stycznia. Tylko ostrzeżenie – składka jest liczona.
+  HEALTH_EMPLOYEE_EXEMPT_REVENUE_SHARE: 0.5,
 
   // Ryczałt – progi przychodu i mnożniki podstawy
   RYCZALT_REVENUE_THRESHOLD_LOW: 60000, // Próg niski
@@ -117,19 +119,23 @@ const TAX_CONSTANTS_2026 = {
   RYCZALT_RATE_15: 0.15,
   RYCZALT_RATE_17: 0.17,
 
-  // Ryczałt – reguły z projektu UD458 (null = nie dotyczy w obowiązujących
-  // przepisach; limit 2 mln EUR z art. 6 ust. 4 nie jest sprawdzany):
-  RYCZALT_ELIGIBILITY_LIMIT_EUR: null, // limit przychodu z roku poprzedniego
-  RYCZALT_HIGH_RATE_THRESHOLD_EUR: null, // próg przychodu w roku, ponad który stawka RYCZALT_HIGH_RATE
-  RYCZALT_HIGH_RATE: null,
-  EUR_PLN_RATE: null, // kurs średni NBP z 1. dnia roboczego października roku poprzedniego (art. 4 ust. 2)
+  // Ryczałt – przychody od podmiotu powiązanego (null = brak odrębnych stawek; od 2027 zob. niżej)
+  RYCZALT_RELATED_EXCESS_RATE: null,
+  RYCZALT_RELATED_IP_RATE: null,
+
+  // Ryczałt – limit przychodu z roku poprzedniego (art. 6 ust. 4 pkt 1 ustawy o ryczałcie).
+  // Tylko ostrzeżenie: formularz nie pyta o przychód z roku poprzedniego.
+  RYCZALT_ELIGIBILITY_LIMIT_EUR: 2000000,
+  // Kurs średni NBP z 1. dnia roboczego października roku poprzedniego (art. 4 ust. 2, bez
+  // zaokrąglenia): tabela 190/A/NBP/2025 z 1.10.2025
+  EUR_PLN_RATE: 4.2586,
 
   // Składki społeczne ZUS przedsiębiorcy (JDG) – rok 2026
   // ZUS, nowe wysokości składek 2026: https://www.zus.pl/-/nowe-wysoko%C5%9Bci-sk%C5%82adek-na-ubezpieczenia-spo%C5%82eczne-w-2026-r.
   ZUS_YEAR: 2026, // rok, dla którego liczony jest harmonogram składek (= rok podatkowy)
   // Prognozowane przeciętne wynagrodzenie 2026 (M.P. 2025 poz. 1206; ustawa budżetowa 2026, Dz.U. 2026 poz. 62, art. 24)
   ZUS_FORECAST_AVG_SALARY: 9420, // PLN / miesiąc
-  // Najniższa podstawa „pełnego” ZUS = 60% × 9420 (art. 18 ust. 8 u.s.u.s., Dz.U. 2026 poz. 199)
+  // Najniższa podstawa „pełnego” ZUS = 60% × 9420 (art. 18 ust. 8 u.s.u.s., Dz.U. 2026 poz. 1474)
   ZUS_FULL_BASE: 5652, // PLN / miesiąc
   // Najniższa podstawa preferencyjna („mały ZUS”) = 30% × 4806 (art. 18a ust. 1 u.s.u.s.)
   ZUS_PREF_BASE: 1441.8, // PLN / miesiąc
@@ -139,7 +145,7 @@ const TAX_CONSTANTS_2026 = {
   ZUS_RATE_SICKNESS: 0.0245, // chorobowa 2,45% (dobrowolna, art. 11 ust. 2)
   ZUS_RATE_ACCIDENT: 0.0167, // wypadkowa 1,67% (cały 2026)
   // Fundusz Pracy i Fundusz Solidarnościowy (ustawa budżetowa 2026 art. 25–26; art. 259–261 ustawy o rynku pracy,
-  // Dz.U. 2025 poz. 620: https://api.sejm.gov.pl/eli/acts/DU/2025/620/text.pdf) – tylko przy podstawie ≥ MIN_WAGE
+  // t.j. Dz.U. 2026 poz. 1575: https://api.sejm.gov.pl/eli/acts/DU/2026/1575/text.pdf) – tylko przy podstawie ≥ MIN_WAGE
   ZUS_RATE_FP: 0.01, // Fundusz Pracy 1%
   ZUS_RATE_FS: 0.0145, // Fundusz Solidarnościowy 1,45%
   // Ulga na start: 6 miesięcy (art. 18 ust. 1 Prawa przedsiębiorców); preferencja: 24 miesiące (art. 18a, 18aa u.s.u.s.)
@@ -179,34 +185,43 @@ const TAX_CONSTANTS_2026 = {
 /* ==================================================
    Stałe roku 2027 (obowiązujące przepisy + kwoty na 2027 r.)
    Tylko wartości, które zmieniają się względem 2026; statusy i źródła –
-   TAX_CONSTANTS_META_BY_YEAR[2027]. Zmiany z projektów UD458/UD116 są
-   w scenariuszu TAX_SCENARIOS.reform2027 (domyślnie wyłączonym).
+   TAX_CONSTANTS_META_BY_YEAR[2027].
 ================================================== */
 const TAX_CONSTANTS_2027 = {
   ...TAX_CONSTANTS_2026,
-  LEGAL_STATUS_DATE: "25.09.2026",
+  LEGAL_STATUS_DATE: "25.12.2026",
   // Rok składkowy 02.2027–01.2028 (art. 81 u.ś.o.z.)
   EFFECTIVE_FROM: "2027-02-01",
   // Minimalne wynagrodzenie 2027: rozporządzenie RM, Dz.U. 2026 poz. 1213 (final)
   MIN_WAGE: 4950,
-  // PROGNOZA: ok. 9 720 zł – IV kw. 2025 (9228,64) × dynamika r/r z II kw.
-  // 2026 (9396,33 / 8919,94; M.P. 2026 poz. 720 i M.P. 2025 poz. 688) =
-  // 9721,52, przyjęte w zaokrągleniu (widełki 9 650–9 800); składka ryczałtu
-  // 524,88 / 874,80 / 1574,64; ostatecznie: obwieszczenie Prezesa GUS
-  // ok. 20–22.01.2027
-  AVG_SALARY_Q4_PREV: 9720,
-  // PROGNOZA: 14 100 × (30 × 10 033) / (30 × 9 420) = 15 017,55 → w górę do
-  // 100 zł (art. 30c ust. 2b ustawy o PIT); obwieszczenie MF do 31.12.2026
+  // PROGNOZA: IV kw. 2025 (9228,64) × dynamika r/r z III kw. 2026 (9386,28 / 8854,61;
+  // M.P. 2026 poz. 1032 i M.P. 2025 poz. 1118) = 9782,77, przyjęte w zaokrągleniu;
+  // składka ryczałtu 528,12 / 880,20 / 1584,36; ostatecznie: obwieszczenie Prezesa
+  // GUS ok. 20–22.01.2027
+  AVG_SALARY_Q4_PREV: 9780,
+  // Obwieszczenie MFiG z 16.11.2026, M.P. 2026 poz. 1163 (final)
   LINEAR_HEALTH_DEDUCTION_LIMIT: 15100,
+  // Danina od 2027 r. (termin zapłaty 2.05.2028) obejmuje dochód kwalifikowany IP BOX:
+  // art. 30h ust. 2 pkt 4 i ust. 2a ustawy o PIT, Dz.U. 2026 poz. 1585 (art. 1 pkt 14,
+  // art. 4 ust. 1 pkt 4). Stawka 4% i próg 1 mln zł bez zmian.
+  SOLIDARITY_INCLUDES_IP_BOX: true,
+  // Przychody od podmiotu powiązanego (Dz.U. 2026 poz. 1585, art. 3 pkt 3): 15% zamiast
+  // 12,5% ponad 100 000 zł; najem własności intelektualnej (bez praw autorskich) 17%.
+  // Tylko ostrzeżenie przy wyniku.
+  RYCZALT_RELATED_EXCESS_RATE: 0.15,
+  RYCZALT_RELATED_IP_RATE: 0.17,
+  // Tabela 191/A/NBP/2026 z 1.10.2026
+  EUR_PLN_RATE: 4.377,
   // Styczeń 2027 = ostatni miesiąc roku składkowego 2026/27: 9% × 4806
   HEALTH_MIN_MONTHLY_JANUARY: 432.54,
   ZUS_YEAR: 2027,
-  // PROGNOZA: projekt ustawy budżetowej na 2027 r., art. 24; obwieszczenie MRPiPS ok. XI 2026
+  // Obwieszczenie MRPiPS z 3.11.2026, M.P. 2026 poz. 1098 (final)
   ZUS_FORECAST_AVG_SALARY: 10033,
   ZUS_FULL_BASE: 6019.8, // 60% × 10 033 (art. 18 ust. 8 u.s.u.s.)
   ZUS_PREF_BASE: 1485, // 30% × 4950 (art. 18a ust. 1 u.s.u.s.)
   // Wypadkowa 1,67%: do 03.2027 obowiązująca, od 04.2027 prognoza (bez zmian)
-  // FP 1% / FS 1,45%: projekt ustawy budżetowej na 2027 r., art. 25–26 (prognoza)
+  // FP 1% / FS 1,45%: ustawa budżetowa na 2027 r. (druk 3150), art. 25–26 – prognoza
+  // do ogłoszenia w Dz.U.
 };
 
 const TAX_CONSTANTS_BY_YEAR = {
@@ -252,6 +267,11 @@ const TAX_CONSTANT_LABELS = {
   HEALTH_RATE_SCALE: { group: "health", label: "Składka zdrowotna — skala podatkowa", format: "percent" },
   HEALTH_RATE_LINEAR: { group: "health", label: "Składka zdrowotna — podatek liniowy", format: "percent" },
   HEALTH_RATE_RYCZALT: { group: "health", label: "Składka zdrowotna — ryczałt", format: "percent" },
+  HEALTH_EMPLOYEE_EXEMPT_REVENUE_SHARE: {
+    group: "health",
+    label: "Etat do minimalnego wynagrodzenia i ryczałt: brak zdrowotnej przy miesięcznym przychodzie do tej części minimalnego wynagrodzenia (tylko ostrzeżenie)",
+    format: "percent",
+  },
   RYCZALT_REVENUE_THRESHOLD_LOW: { group: "health", label: "Ryczałt: próg niski przychodu (składka zdrowotna)", format: "pln" },
   RYCZALT_REVENUE_THRESHOLD_HIGH: { group: "health", label: "Ryczałt: próg wysoki przychodu (składka zdrowotna)", format: "pln" },
   RYCZALT_BASE_MULT_LOW: { group: "health", label: "Ryczałt: mnożnik podstawy (przychód ≤ próg niski)", format: "mult" },
@@ -269,21 +289,24 @@ const TAX_CONSTANT_LABELS = {
   RYCZALT_RATE_14: { group: "ryczalt", label: "Ryczałt 14%", format: "percent" },
   RYCZALT_RATE_15: { group: "ryczalt", label: "Ryczałt 15%", format: "percent" },
   RYCZALT_RATE_17: { group: "ryczalt", label: "Ryczałt 17%", format: "percent" },
+  RYCZALT_RELATED_EXCESS_RATE: {
+    group: "ryczalt",
+    label: "Stawka zamiast 12,5% przy przychodach od podmiotu powiązanego (tylko ostrzeżenie)",
+    format: "percent",
+  },
+  RYCZALT_RELATED_IP_RATE: {
+    group: "ryczalt",
+    label: "Najem własności intelektualnej podmiotowi powiązanemu, bez praw autorskich (tylko ostrzeżenie)",
+    format: "percent",
+  },
   RYCZALT_ELIGIBILITY_LIMIT_EUR: {
     group: "ryczalt",
-    label: "Limit prawa do ryczałtu (przychód z roku poprzedniego)",
+    label: "Limit prawa do ryczałtu: przychód z roku poprzedniego (tylko ostrzeżenie)",
     format: "eur",
   },
-  RYCZALT_HIGH_RATE_THRESHOLD_EUR: {
-    group: "ryczalt",
-    label: "Próg przychodu w roku, ponad który ryczałt wynosi 17%",
-    format: "eur",
-  },
-  RYCZALT_HIGH_RATE: { group: "ryczalt", label: "Stawka od nadwyżki przychodu ponad próg", format: "percent" },
   EUR_PLN_RATE: {
-    short: "kurs EUR (limity ryczałtu)",
     group: "ryczalt",
-    label: "Kurs EUR do limitów ryczałtu (średni NBP, 1. dzień roboczy października roku poprzedniego)",
+    label: "Kurs EUR do limitu ryczałtu (średni NBP, 1. dzień roboczy października roku poprzedniego)",
     format: "fx",
   },
   ZUS_FORECAST_AVG_SALARY: { group: "zus", short: "prognozowane przeciętne wynagrodzenie", label: "Prognozowane przeciętne wynagrodzenie (podstawa pełnego ZUS)", format: "pln" },
@@ -353,7 +376,6 @@ const TAX_CONSTANT_GROUPS = {
 const TAX_STATUS_LABELS = {
   final: "ostateczna",
   forecast: "prognoza",
-  draft: "projekt",
 };
 
 // Pomocnicze konstruktory metadanych
@@ -363,13 +385,9 @@ function finalMeta(source, extra = {}) {
 function forecastMeta(source, finalBy, extra = {}) {
   return { status: "forecast", source, finalBy, ...extra };
 }
-function draftMeta(source, finalBy, extra = {}) {
-  return { status: "draft", source, finalBy, ...extra };
-}
-
 const META_PIT = "art. 27 ust. 1 ustawy o PIT (t.j. Dz.U. 2026 poz. 592)";
 const META_RYCZALT = "art. 12 ust. 1 ustawy o ryczałcie (t.j. Dz.U. 2025 poz. 843)";
-const META_USUS = "u.s.u.s. (t.j. Dz.U. 2026 poz. 199)";
+const META_USUS = "u.s.u.s. (t.j. Dz.U. 2026 poz. 1474)";
 const META_UZDR = "u.ś.o.z. (t.j. Dz.U. 2025 poz. 1461)";
 const META_PIT_ACT = "ustawy o PIT (t.j. Dz.U. 2026 poz. 592)";
 
@@ -382,7 +400,7 @@ const TAX_CONSTANTS_META_COMMON = {
   SOLIDARITY_THRESHOLD: finalMeta("art. 30h ust. 2 ustawy o PIT"),
   SOLIDARITY_RATE: finalMeta("art. 30h ust. 1 ustawy o PIT"),
   SOLIDARITY_INCLUDES_IP_BOX: finalMeta(
-    "art. 30h ust. 2 ustawy o PIT (zamknięty katalog: art. 27, 30b, 30c, 30f); KIS 0112-KDIL2-1.4011.110.2019.1.AMN",
+    "art. 30h ust. 2 ustawy o PIT w brzmieniu do 31.12.2026 (zamknięty katalog: art. 27, 30b, 30c, 30f); KIS 0112-KDIL2-1.4011.110.2019.1.AMN",
   ),
   LINEAR_PIT_RATE: finalMeta("art. 30c ust. 1 ustawy o PIT"),
   IP_BOX_RATE: finalMeta("art. 30ca ust. 1 ustawy o PIT"),
@@ -406,17 +424,17 @@ const TAX_CONSTANTS_META_COMMON = {
   RYCZALT_RATE_14: finalMeta(META_RYCZALT),
   RYCZALT_RATE_15: finalMeta(META_RYCZALT),
   RYCZALT_RATE_17: finalMeta(META_RYCZALT),
-  RYCZALT_ELIGIBILITY_LIMIT_EUR: finalMeta("nie dotyczy (obowiązujące przepisy: 2 mln EUR, art. 6 ust. 4 ustawy o ryczałcie – kalkulator nie sprawdza)"),
-  RYCZALT_HIGH_RATE_THRESHOLD_EUR: finalMeta("nie dotyczy (obowiązujące przepisy)"),
-  RYCZALT_HIGH_RATE: finalMeta("nie dotyczy (obowiązujące przepisy)"),
-  EUR_PLN_RATE: finalMeta("nie dotyczy (obowiązujące przepisy)"),
+  HEALTH_EMPLOYEE_EXEMPT_REVENUE_SHARE: finalMeta("art. 82 ust. 9b i art. 81 ust. 2ea u.ś.o.z."),
+  RYCZALT_RELATED_EXCESS_RATE: finalMeta("nie dotyczy (przepis od 1.01.2027)"),
+  RYCZALT_RELATED_IP_RATE: finalMeta("nie dotyczy (przepis od 1.01.2027)"),
+  RYCZALT_ELIGIBILITY_LIMIT_EUR: finalMeta("art. 6 ust. 4 pkt 1 ustawy o ryczałcie (t.j. Dz.U. 2025 poz. 843)"),
   ZUS_RATE_PENSION: finalMeta(`art. 22 ust. 1 pkt 1 ${META_USUS}`),
   ZUS_RATE_DISABILITY: finalMeta("art. 22 ust. 1 pkt 2 u.s.u.s."),
   ZUS_RATE_SICKNESS: finalMeta("art. 22 ust. 1 pkt 3 u.s.u.s.; art. 11 ust. 2 (dobrowolna)"),
-  ZUS_ULGA_MONTHS: finalMeta("art. 18 ust. 1 Prawa przedsiębiorców (t.j. Dz.U. 2025 poz. 1480)"),
+  ZUS_ULGA_MONTHS: finalMeta("art. 18 ust. 1 Prawa przedsiębiorców (t.j. Dz.U. 2026 poz. 1484)"),
   ZUS_PREF_MONTHS: finalMeta("art. 18a ust. 1 i art. 18aa ust. 3 u.s.u.s."),
-  ZUS_FP_EXEMPT_AGE_WOMEN: finalMeta("art. 261 ustawy o rynku pracy (Dz.U. 2025 poz. 620)"),
-  ZUS_FP_EXEMPT_AGE_MEN: finalMeta("art. 261 ustawy o rynku pracy (Dz.U. 2025 poz. 620)"),
+  ZUS_FP_EXEMPT_AGE_WOMEN: finalMeta("art. 261 ustawy o rynku pracy (t.j. Dz.U. 2026 poz. 1575)"),
+  ZUS_FP_EXEMPT_AGE_MEN: finalMeta("art. 261 ustawy o rynku pracy (t.j. Dz.U. 2026 poz. 1575)"),
   ZUS_HOLIDAY_MIN_OFFSET: finalMeta("art. 17a–17b u.s.u.s. (wniosek RWS w miesiącu poprzedzającym zwolnienie)"),
   // Ulgi rodzinne: kwoty ustawowe bez mechanizmu waloryzacji – te same w 2026
   // i 2027 r. (docs/prawo/research-ulgi-rodzinne.md §5, §8.2; projekty z druków
@@ -435,9 +453,10 @@ const TAX_CONSTANTS_META_COMMON = {
 const TAX_CONSTANTS_META_BY_YEAR = {
   2026: {
     ...TAX_CONSTANTS_META_COMMON,
-    LEGAL_STATUS_DATE: finalMeta("weryfikacja stanu prawnego (docs/prawo/research-zus-2026.md)"),
+    LEGAL_STATUS_DATE: finalMeta("weryfikacja stanu prawnego (docs/decyzje/decyzje-implementacyjne.md, sekcja 13)"),
     EFFECTIVE_FROM: finalMeta("art. 81 ust. 1a i 2e u.ś.o.z. (rok składkowy od 1.02.2026)"),
     ZUS_YEAR: finalMeta("rok podatkowy 2026"),
+    EUR_PLN_RATE: finalMeta("art. 4 ust. 2 ustawy o ryczałcie; NBP, tabela 190/A/NBP/2025 z 1.10.2025"),
     MIN_WAGE: finalMeta("rozporządzenie RM, Dz.U. 2025 poz. 1242"),
     AVG_SALARY_Q4_PREV: finalMeta("komunikat Prezesa GUS, M.P. 2026 poz. 117"),
     LINEAR_HEALTH_DEDUCTION_LIMIT: finalMeta("art. 30c ust. 2 pkt 2 ustawy o PIT; M.P. 2025 poz. 1274"),
@@ -446,46 +465,43 @@ const TAX_CONSTANTS_META_BY_YEAR = {
     ZUS_FULL_BASE: finalMeta("art. 18 ust. 8 u.s.u.s. (60% × 9 420 zł)"),
     ZUS_PREF_BASE: finalMeta("art. 18a ust. 1 u.s.u.s. (30% × 4 806 zł)"),
     ZUS_RATE_ACCIDENT: finalMeta("art. 28 ust. 1 ustawy o ubezpieczeniu społecznym z tytułu wypadków przy pracy (cały 2026 r.)"),
-    ZUS_RATE_FP: finalMeta("art. 259–261 ustawy o rynku pracy (Dz.U. 2025 poz. 620); ustawa budżetowa na 2026 r. (Dz.U. 2026 poz. 62), art. 25"),
+    ZUS_RATE_FP: finalMeta("art. 259–261 ustawy o rynku pracy (t.j. Dz.U. 2026 poz. 1575); ustawa budżetowa na 2026 r. (Dz.U. 2026 poz. 62), art. 25"),
     ZUS_RATE_FS: finalMeta("ustawa budżetowa na 2026 r. (Dz.U. 2026 poz. 62), art. 26"),
   },
   2027: {
     ...TAX_CONSTANTS_META_COMMON,
-    LEGAL_STATUS_DATE: finalMeta("docs/prawo/research-2027.md, docs/prawo/research-2027-reformy.md"),
+    LEGAL_STATUS_DATE: finalMeta("weryfikacja stanu prawnego (docs/decyzje/decyzje-implementacyjne.md, sekcja 13)"),
     EFFECTIVE_FROM: finalMeta("art. 81 u.ś.o.z. (rok składkowy od 1.02.2027)"),
     ZUS_YEAR: finalMeta("rok podatkowy 2027"),
     MIN_WAGE: finalMeta("rozporządzenie RM z 14.09.2026, Dz.U. 2026 poz. 1213"),
     AVG_SALARY_Q4_PREV: forecastMeta(
-      "szacunek ok. 9 720 zł: IV kw. 2025 (9 228,64 zł, M.P. 2026 poz. 117) × dynamika r/r z II kw. 2026 (9 396,33 / 8 919,94; M.P. 2026 poz. 720 i M.P. 2025 poz. 688) = 9 721,52, zaokrąglone (widełki 9 650–9 800)",
+      "szacunek ok. 9 780 zł: IV kw. 2025 (9 228,64 zł, M.P. 2026 poz. 117) × dynamika r/r z III kw. 2026 (9 386,28 / 8 854,61; M.P. 2026 poz. 1032 i M.P. 2025 poz. 1118) = 9 782,77, zaokrąglone",
       "obwieszczenie Prezesa GUS ok. 20–22.01.2027", { finalByMonth: "2027-01" },
     ),
-    LINEAR_HEALTH_DEDUCTION_LIMIT: forecastMeta(
-      "wyliczenie z art. 30c ust. 2b ustawy o PIT: 14 100 × 300 990 / 282 600 = 15 017,55 → w górę do 100 zł",
-      "obwieszczenie Ministra Finansów do 31.12.2026", { finalByMonth: "2026-12" },
+    LINEAR_HEALTH_DEDUCTION_LIMIT: finalMeta("art. 30c ust. 2 pkt 2 ustawy o PIT; obwieszczenie MFiG z 16.11.2026, M.P. 2026 poz. 1163"),
+    SOLIDARITY_INCLUDES_IP_BOX: finalMeta(
+      "art. 30h ust. 2 pkt 4 i ust. 2a ustawy o PIT w brzmieniu od 1.01.2027 (Dz.U. 2026 poz. 1585, art. 1 pkt 14; pierwszy raz danina płatna do 2.05.2028 – art. 4 ust. 1 pkt 4)",
     ),
+    RYCZALT_RELATED_EXCESS_RATE: finalMeta("art. 12 ust. 1 pkt 4 ustawy o ryczałcie w brzmieniu od 1.01.2027 (Dz.U. 2026 poz. 1585, art. 3 pkt 3)"),
+    RYCZALT_RELATED_IP_RATE: finalMeta("art. 12 ust. 1 pkt 1 lit. b ustawy o ryczałcie w brzmieniu od 1.01.2027 (Dz.U. 2026 poz. 1585, art. 3 pkt 3)"),
+    EUR_PLN_RATE: finalMeta("art. 4 ust. 2 ustawy o ryczałcie; NBP, tabela 191/A/NBP/2026 z 1.10.2026"),
     HEALTH_MIN_MONTHLY_JANUARY: finalMeta("art. 81 ust. 2b u.ś.o.z. (rok składkowy 2026/27: 9% × 4 806 zł)"),
-    ZUS_FORECAST_AVG_SALARY: forecastMeta(
-      "projekt ustawy budżetowej na 2027 r. (RM 28.08.2026), art. 24",
-      "obwieszczenie MRPiPS o kwocie ograniczenia podstawy (ok. XI 2026)", { finalByMonth: "2026-11" },
-    ),
-    ZUS_FULL_BASE: forecastMeta(
-      "art. 18 ust. 8 u.s.u.s. (60% × 10 033 zł – prognozowane wynagrodzenie z projektu budżetu)",
-      "obwieszczenie MRPiPS (ok. XI 2026)", { finalByMonth: "2026-11" },
-    ),
+    ZUS_FORECAST_AVG_SALARY: finalMeta("art. 19 ust. 10 u.s.u.s.; obwieszczenie MRPiPS z 3.11.2026, M.P. 2026 poz. 1098"),
+    ZUS_FULL_BASE: finalMeta("art. 18 ust. 8 u.s.u.s. (60% × 10 033 zł, M.P. 2026 poz. 1098)"),
     ZUS_PREF_BASE: finalMeta("art. 18a ust. 1 u.s.u.s. (30% × 4 950 zł)"),
     ZUS_RATE_ACCIDENT: forecastMeta(
       "art. 28 ust. 1 ustawy wypadkowej: 1,67% obowiązuje do 03.2027; od 04.2027 przyjęto bez zmian",
       "ewentualne rozporządzenie MRPiPS przed 1.04.2027", { finalByMonth: "2027-03" },
     ),
     ZUS_RATE_FP: forecastMeta(
-      "projekt ustawy budżetowej na 2027 r., art. 25",
-      "ustawa budżetowa na 2027 r. (zwykle I–II 2027)",
-      { finalByMonth: "2027-02" },
+      "ustawa budżetowa na 2027 r. (druk sejmowy 3150), art. 25 – uchwalona i podpisana 23.12.2026",
+      "ogłoszenie ustawy budżetowej w Dz.U.",
+      { finalByMonth: "2027-01" },
     ),
     ZUS_RATE_FS: forecastMeta(
-      "projekt ustawy budżetowej na 2027 r., art. 26",
-      "ustawa budżetowa na 2027 r. (zwykle I–II 2027)",
-      { finalByMonth: "2027-02" },
+      "ustawa budżetowa na 2027 r. (druk sejmowy 3150), art. 26 – uchwalona i podpisana 23.12.2026",
+      "ogłoszenie ustawy budżetowej w Dz.U.",
+      { finalByMonth: "2027-01" },
     ),
   },
 };
@@ -493,82 +509,19 @@ const TAX_CONSTANTS_META_BY_YEAR = {
 /* Informacje o roku (teksty okna „Założenia” i eksportu). */
 const TAX_YEAR_INFO = {
   2026: {
-    acts: "ustawa o PIT (Dz.U. 2026 poz. 592), ustawa o ryczałcie (Dz.U. 2025 poz. 843), u.ś.o.z. (Dz.U. 2025 poz. 1461), u.s.u.s. (Dz.U. 2026 poz. 199), Prawo przedsiębiorców (Dz.U. 2025 poz. 1480), ustawa o rynku pracy (Dz.U. 2025 poz. 620)",
+    acts: "ustawa o PIT (Dz.U. 2026 poz. 592), ustawa o ryczałcie (Dz.U. 2025 poz. 843), u.ś.o.z. (Dz.U. 2025 poz. 1461), u.s.u.s. (Dz.U. 2026 poz. 1474), Prawo przedsiębiorców (Dz.U. 2026 poz. 1484), ustawa o rynku pracy (Dz.U. 2026 poz. 1575)",
     summary: null,
   },
   2027: {
-    acts: "ustawa o PIT (Dz.U. 2026 poz. 592), ustawa o ryczałcie (Dz.U. 2025 poz. 843), u.ś.o.z. (Dz.U. 2025 poz. 1461), u.s.u.s. (Dz.U. 2026 poz. 199), Prawo przedsiębiorców (Dz.U. 2025 poz. 1480), ustawa o rynku pracy (Dz.U. 2025 poz. 620), minimalne wynagrodzenie 2027 (Dz.U. 2026 poz. 1213); prognozy: projekt ustawy budżetowej na 2027 r.",
+    acts: "ustawa o PIT (Dz.U. 2026 poz. 592), ustawa o ryczałcie (Dz.U. 2025 poz. 843), u.ś.o.z. (Dz.U. 2025 poz. 1461), u.s.u.s. (Dz.U. 2026 poz. 1474), Prawo przedsiębiorców (Dz.U. 2026 poz. 1484), ustawa o rynku pracy (Dz.U. 2026 poz. 1575), zmiany PIT i ryczałtu od 2027 r. (Dz.U. 2026 poz. 1585), minimalne wynagrodzenie 2027 (Dz.U. 2026 poz. 1213)",
     // {okres} – zakres z metadanych (finalByMonth prognoz roku), wstawia UI
     summary:
       "Rok 2027: obowiązujące przepisy z kwotami na 2027 r. Część kwot to prognozy (oznaczone „prognoza”) — staną się ostateczne {okres}.",
-  },
-};
-
-/* ==================================================
-   Scenariusze – nakładki na stałe roku (domyślnie wyłączone)
-================================================== */
-const TAX_SCENARIOS = {
-  reform2027: {
-    id: "reform2027",
-    year: 2027,
-    label: "Projekt zmian 2027 (UD458 + UD116)",
-    statusDate: "25.09.2026",
-    status:
-      "UD458 (skala, danina 5%, ryczałt): po Stałym Komitecie RM 23.09.2026, nieprzyjęty przez Radę Ministrów, brak druku sejmowego. UD116 (danina od IP BOX): przyjęty przez Radę Ministrów 22.09.2026, brak druku sejmowego. Tekstu projektów z RCL nie udało się pobrać — elementy oparte na omówieniach są oznaczone jako niepotwierdzone.",
-    sources: [
-      "https://www.gov.pl/web/premier/projekt-ustawy-o-zmianie-ustawy-o-podatku-dochodowym-od-osob-fizycznych-ustawy-o-podatku-dochodowym-od-osob-prawnych-oraz-ustawy-o-zryczaltowanym-podatku-dochodowym-od-niektorych-przychodow-osiaganych-przez-osoby-fizyczne5",
-      "https://legislacja.rcl.gov.pl/projekt/12413754",
-      "https://www.gov.pl/web/premier/projekt-ustawy-o-zmianie-ustawy-o-podatku-dochodowym-od-osob-fizycznych-ustawy-o-podatku-dochodowym-od-osob-prawnych-oraz-ustawy-o-zryczaltowanym-podatku-dochodowym-od-niektorych-przychodow-osiaganych-przez-osoby-fizyczne7",
-      "https://ksiegowosc.infor.pl/wiadomosci/7642538",
-      "https://ksiegowosc.infor.pl/wiadomosci/7644640",
-    ],
-    overrides: {
-      // UD458: 12% do 130 000; 12 000 + 24% ponad 130 000; 16 800 + 32% ponad 150 000
-      PIT_SCALE_BANDS: [
-        { from: 0, rate: 0.12 },
-        { from: 130000, rate: 0.24 },
-        { from: 150000, rate: 0.32 },
-      ],
-      SOLIDARITY_RATE: 0.05, // UD458
-      SOLIDARITY_INCLUDES_IP_BOX: true, // UD116
-      RYCZALT_ELIGIBILITY_LIMIT_EUR: 250000, // UD458 (przychód z 2026 r.)
-      RYCZALT_HIGH_RATE_THRESHOLD_EUR: 300000, // UD458 (przychód w 2027 r.)
-      RYCZALT_HIGH_RATE: 0.17, // UD458
-      // PROGNOZA: ostatni znany kurs średni NBP (tabela 187/A/NBP/2026 z 25.09.2026);
-      // wiążący kurs z 1.10.2026 (art. 4 ust. 2 ustawy o ryczałcie, bez zaokrąglenia)
-      EUR_PLN_RATE: 4.375,
-    },
-    meta: {
-      PIT_SCALE_BANDS: draftMeta(
-        "projekt UD458 (art. 27 ust. 1 – tabela skali cytowana za Infor 7642538; wykaz prac RM)",
-        "ogłoszenie ustawy w Dz.U. (cel: ok. 30.11.2026; ryzyko weta)",
-      ),
-      SOLIDARITY_RATE: draftMeta("projekt UD458 (wykaz prac RM)", "ogłoszenie ustawy w Dz.U. (cel: ok. 30.11.2026)"),
-      SOLIDARITY_INCLUDES_IP_BOX: draftMeta(
-        "projekt UD116, przyjęty przez RM 22.09.2026 (komunikat KPRM; zmiana art. 30h ust. 2 – brzmienie niepotwierdzone)",
-        "ogłoszenie ustawy w Dz.U.",
-      ),
-      RYCZALT_ELIGIBILITY_LIMIT_EUR: draftMeta(
-        "projekt UD458 (wykaz prac RM: przychód z 2026 r. ≤ 250 tys. EUR; brzmienie art. 6 ust. 4 niepotwierdzone)",
-        "ogłoszenie ustawy w Dz.U. (cel: ok. 30.11.2026)",
-      ),
-      RYCZALT_HIGH_RATE_THRESHOLD_EUR: draftMeta(
-        "projekt UD458 (art. 12 ust. 1 pkt 1 i nowy ust. 15 ustawy o ryczałcie – brzmienie niepotwierdzone)",
-        "ogłoszenie ustawy w Dz.U. (cel: ok. 30.11.2026)",
-      ),
-      RYCZALT_HIGH_RATE: draftMeta("projekt UD458", "ogłoszenie ustawy w Dz.U. (cel: ok. 30.11.2026)"),
-      EUR_PLN_RATE: forecastMeta(
-        "art. 4 ust. 2 ustawy o ryczałcie; przyjęto ostatni znany kurs średni NBP 4,3750 (tabela 187/A/NBP/2026 z 25.09.2026)",
-        "kurs średni NBP z 1.10.2026", { finalByMonth: "2026-10" },
-      ),
-    },
-    // Elementy przyjęte bez tekstu projektu (docs/prawo/research-2027-reformy.md, N1–N8)
-    unconfirmed: [
-      "17% od nadwyżki przychodu ponad 300 000 EUR: odliczenia (składki społeczne, 50% składki zdrowotnej) dzielimy między część opodatkowaną stawką właściwą i część 17% proporcjonalnie do przychodu (projekt tego nie określa – N2).",
-      "Przy kilku stawkach ryczałtu nadwyżkę ponad 300 000 EUR przypisujemy stawkom proporcjonalnie do przychodu (projekt: „zgodnie z kolejnością przychodów”, której kalkulator nie zna – N1, N3); przy 8,5%/12,5% nadwyżka pochodzi z części 12,5%.",
-      "Limit prawa do ryczałtu: przychód z 2026 r. porównujemy z 250 000 EUR × kurs z 1.10.2026 bez zaokrąglenia (art. 4 ust. 2; brzmienie zmian art. 6 ust. 4 niepotwierdzone – N4). Działalność rozpoczęta w 2027 r. – limit nie dotyczy (art. 6 ust. 4 pkt 2).",
-      "Danina: podstawa powiększona o dochód kwalifikowany IP BOX (art. 30ca ust. 3) bez innych odliczeń; straty z lat ubiegłych nie są modelowane (N5).",
-      "Wspólne rozliczenie i samotny rodzic: 2 × podatek od połowy dochodów według nowej skali (art. 6 ust. 2 bez zmian – wniosek, nie cytat projektu – N8).",
+    // zmiany od tego roku i zmiany, które nie weszły – sekcja „Założeń” (info-changes)
+    changes: [
+      "Danina solidarnościowa: od 1.01.2027 jej podstawa obejmuje dochód kwalifikowany IP BOX (art. 30h ust. 2 pkt 4 ustawy o PIT, Dz.U. 2026 poz. 1585). Stawka 4% i próg 1 000 000 zł bez zmian; pierwsza taka danina jest płatna do 2.05.2028.",
+      "Ryczałt: przychody od podmiotu powiązanego z art. 12 ust. 1 pkt 4 (m.in. najem, zakwaterowanie, badania i rozwój) — 15% zamiast 12,5% ponad 100 000 zł; najem własności intelektualnej podmiotowi powiązanemu, bez praw autorskich — 17% (Dz.U. 2026 poz. 1585). Kalkulator pokazuje tylko ostrzeżenie.",
+      "Nie weszły w życie: skala 12/24/32% z progami 130 000 i 150 000 zł, danina 5% i limit ryczałtu 250 000 euro — Prezydent odmówił podpisania ustawy z 5.11.2026 (druki sejmowe 3293 i 3418). Kalkulator ich nie uwzględnia.",
     ],
   },
 };
@@ -585,10 +538,9 @@ function deepFreeze(value) {
 }
 
 Object.values(TAX_CONSTANTS_BY_YEAR).forEach(deepFreeze);
-Object.values(TAX_SCENARIOS).forEach(deepFreeze);
 
 // Aktywne stałe – jedyne źródło wartości dla obliczeń; zmienia je wyłącznie
-// taxYears.setActive (przełącznik roku / scenariusza w UI).
+// taxYears.setActive (przełącznik roku w UI).
 let TAX_CONSTANTS = TAX_CONSTANTS_BY_YEAR[2026];
 
 const taxYears = {
@@ -603,64 +555,25 @@ const taxYears = {
     return Object.prototype.hasOwnProperty.call(TAX_CONSTANTS_BY_YEAR, year);
   },
 
-  /** Scenariusze dostępne dla roku. */
-  scenariosFor(year) {
-    return Object.values(TAX_SCENARIOS).filter((s) => s.year === Number(year));
+  /** Metadane stałych roku. */
+  meta(year) {
+    return TAX_CONSTANTS_META_BY_YEAR[year] || {};
   },
 
-  /**
-   * Stałe roku z nałożonym scenariuszem (scenariusz innego roku jest
-   * ignorowany). Wynik zamrożony.
-   */
-  resolve(year, scenarioId = null) {
-    const base = TAX_CONSTANTS_BY_YEAR[year];
-    if (!base) throw new Error(`Brak stałych dla roku ${year}`);
-    const scenario = scenarioId ? TAX_SCENARIOS[scenarioId] : null;
-    if (!scenario || scenario.year !== Number(year)) return base;
-    return deepFreeze({ ...base, ...scenario.overrides });
-  },
+  _active: { year: 2026 },
 
-  /** Metadane stałych roku (ze scenariuszem). */
-  meta(year, scenarioId = null) {
-    const base = TAX_CONSTANTS_META_BY_YEAR[year] || {};
-    const scenario = scenarioId ? TAX_SCENARIOS[scenarioId] : null;
-    if (!scenario || scenario.year !== Number(year)) return base;
-    return { ...base, ...scenario.meta };
-  },
-
-  _active: { year: 2026, scenario: null },
-
-  /** Ustawia aktywny rok (i scenariusz); zwraca aktywne stałe. */
-  setActive(year, scenarioId = null) {
+  /** Ustawia aktywny rok; zwraca aktywne stałe. */
+  setActive(year) {
     const numericYear = Number(year);
-    const scenario =
-      scenarioId &&
-      TAX_SCENARIOS[scenarioId] &&
-      TAX_SCENARIOS[scenarioId].year === numericYear
-        ? scenarioId
-        : null;
-    TAX_CONSTANTS = this.resolve(numericYear, scenario);
-    this._active = { year: numericYear, scenario };
+    if (!this.has(numericYear)) throw new Error(`Brak stałych dla roku ${year}`);
+    TAX_CONSTANTS = TAX_CONSTANTS_BY_YEAR[numericYear];
+    this._active = { year: numericYear };
     return TAX_CONSTANTS;
   },
 
-  /** { year, scenario } – aktywny rok i scenariusz (null = obowiązujące przepisy). */
+  /** { year } – aktywny rok. */
   active() {
     return { ...this._active };
-  },
-
-  /**
-   * Wykonuje fn przy innych stałych i przywraca poprzednie (np. porównanie
-   * scenariusza z obowiązującymi przepisami).
-   */
-  withActive(year, scenarioId, fn) {
-    const previous = this.active();
-    this.setActive(year, scenarioId);
-    try {
-      return fn();
-    } finally {
-      this.setActive(previous.year, previous.scenario);
-    }
   },
 
   /**
@@ -1324,14 +1237,12 @@ const taxMath = {
   },
 
   /**
-   * Sanity check - kwoty pochodne aktywnego roku (i scenariusza)
+   * Sanity check - kwoty pochodne aktywnego roku
    * Uruchom w konsoli: taxMath.sanityCheck()
    */
   sanityCheck() {
-    const { year, scenario } = taxYears.active();
-    console.log(
-      `=== SANITY CHECK: TAX_CONSTANTS ${year}${scenario ? ` (${scenario})` : ""} ===\n`
-    );
+    const { year } = taxYears.active();
+    console.log(`=== SANITY CHECK: TAX_CONSTANTS ${year} ===\n`);
 
     console.log("1. Minimalna składka zdrowotna:");
     console.log(`   Miesięcznie: ${this.getMinHealthMonthly()} PLN`);

@@ -41,7 +41,7 @@ function sectionId(h) {
 }
 
 // pick ~50 cases spread over all groups
-// 2027: every 7th case plus the joint / IP BOX / ryczałt-EUR / multi / hand-check groups (both scenarios).
+// 2027: every 7th case plus the joint / IP BOX / high-revenue / multi / hand-check groups.
 const sample = FAMILY
   ? cases.filter((_, i) => i % 3 === 0).concat(cases.filter((c) => /^F(N|H|E)-/.test(c.id) && Number(c.id.split('-')[1]) % 3 !== 0)).slice(0, 110)
   : YEAR === 2026

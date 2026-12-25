@@ -52,7 +52,7 @@ const RYCZALT_KEYS = [
  *
  * A bootstrap script after them re-publishes the top-level globals
  * (TAX_CONSTANTS – the active constant set, via a getter because it changes
- * with the year switch; taxYears, taxMath, per-year constants and scenarios)
+ * with the year switch; taxYears, taxMath, per-year constants)
  * onto window so tests can inspect them. Browsers don't auto-attach
  * top-level `const`/`let` to window, so this exposure is only for tests - it
  * does not change runtime behavior.
@@ -76,7 +76,6 @@ function buildDocumentSource() {
     window.TAX_CONSTANTS_BY_YEAR = TAX_CONSTANTS_BY_YEAR;
     window.TAX_CONSTANTS_META_BY_YEAR = TAX_CONSTANTS_META_BY_YEAR;
     window.TAX_CONSTANT_LABELS = TAX_CONSTANT_LABELS;
-    window.TAX_SCENARIOS = TAX_SCENARIOS;
   `;
 
   const injected = `
@@ -95,16 +94,14 @@ function buildDocumentSource() {
  * - year: tax year put in the address (?rok=…). Default 2026, so existing
  *   tests and tools/refmodel keep testing 2026 regardless of today's date.
  *   null = no ?rok= parameter (the default-year rule applies).
- * - reform: true adds &projekt=1 (scenario „Projekt zmian 2027”).
  * - today: "RRRR-MM-DD" – fixed date for the page (Date / Date.now), to test
  *   the default-year rule; default: the real date.
- * - url: full address (overrides year / reform).
+ * - url: full address (overrides year).
  */
 export function loadCalculator(options = {}) {
-  const { year = 2026, reform = false, today = null } = options;
+  const { year = 2026, today = null } = options;
   const params = new URLSearchParams();
   if (year !== null && year !== undefined) params.set("rok", String(year));
-  if (reform) params.set("projekt", "1");
   const query = params.toString();
   const url = options.url || `http://localhost/${query ? `?${query}` : ""}`;
   const dom = new JSDOM(buildDocumentSource(), {
@@ -274,17 +271,6 @@ export function loadCalculator(options = {}) {
   /** Przełącznik roku w nagłówku (2026 | 2027). */
   function setYear(year) {
     checkRadio("taxYear", String(year));
-  }
-
-  /** Scenariusz „Projekt zmian 2027 (UD458 + UD116)” (tylko 2027). */
-  function setReform(on = true) {
-    setChecked("#reformToggle", on);
-  }
-
-  /** Przychód z roku poprzedniego (limit ryczałtu w scenariuszu). */
-  function setPrevYearRevenue(value) {
-    const el = $("#prevYearRevenue");
-    el.value = String(value);
   }
 
   /* ---------- Karta „Rodzina” ---------- */
@@ -492,8 +478,6 @@ export function loadCalculator(options = {}) {
     setBirthDate,
     setSex,
     setYear,
-    setReform,
-    setPrevYearRevenue,
     setFamilyStatus,
     addChild,
     setFamilyShare,

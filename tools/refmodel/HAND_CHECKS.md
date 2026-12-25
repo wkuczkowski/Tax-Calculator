@@ -1,6 +1,6 @@
 # Hand checks: reference model for 2026 and 2027
 
-Six 2026 examples, four 2027 examples (Y1–Y4, current law and the draft reform) and five family-relief examples (R1–R5), worked through by hand. `node tools/refmodel/checkHand.mjs` (or `npm run verify:hand`) compares every number below with `refModel.mjs`. All 240 checks match (58 for 2026, 90 for 2027 incl. two reform-scale spot checks, 92 for the family reliefs R1–R5).
+Six 2026 examples, five 2027 examples (Y1–Y5) and five family-relief examples (R1–R5), worked through by hand. `node tools/refmodel/checkHand.mjs` (or `npm run verify:hand`) compares the results below with `refModel.mjs`.
 
 Conventions:
 - Every social contribution is rounded to the grosz, separately for each component and each month.
@@ -135,8 +135,7 @@ Input: allocations 12%: 50 000 and 8,5/12,5%: 150 000, so revenue P = 200 000. F
 
 # Rok 2027
 
-Status of the inputs (see `refModel.mjs`, `CONSTANTS_2027` / `REFORM_2027`): minimum wage 4 950 (final, Dz.U. 2026 poz. 1213), full base 6 019,80 = 60% × 10 033 (forecast: draft budget 2027 art. 24), preferential base 1 485,00 (final), FP 1% + FS 1,45% (forecast), wypadkowa 1,67% (all year), health minimum 445,50 per month for all 12 months (SPEC_MULTIYEAR), ryczałt health from the forecast Q4 2026 wage 9 720: 9% × 5 832,00 = **524,88**, 9% × 9 720,00 = **874,80**, 9% × 17 496,00 = **1 574,64**, linear health deduction limit **15 100** (forecast: 14 100 × 300 990 / 282 600 = 15 017,55, rounded up to 100 zł).
-Reform (draft UD458 + UD116): scale T(B) = 12% × B − 3 600 up to 130 000; 12 000 + 24% × (B − 130 000) up to 150 000; 16 800 + 32% × (B − 150 000) above. Danina 5%, with qualified IP BOX income in the base. Ryczałt only if 2026 revenue ≤ 250 000 EUR × r; 17% on the revenue above 300 000 EUR × r. r = 4,3750 (forecast: NBP table 187/A/NBP/2026 of 25.09.2026; the statutory rate is the one of 1.10.2026), so the limits are **1 093 750,00** and **1 312 500,00** zł.
+Status of the inputs (see `refModel.mjs`, `CONSTANTS_2027`): minimum wage 4 950 (final, Dz.U. 2026 poz. 1213), full base 6 019,80 = 60% × 10 033 (final, M.P. 2026 poz. 1098), preferential base 1 485,00 (final), FP 1% + FS 1,45% (forecast), wypadkowa 1,67% (all year), health minimum 445,50 per month for all 12 months (SPEC_MULTIYEAR), ryczałt health from the forecast Q4 2026 wage 9 780: 9% × 5 868,00 = **528,12**, 9% × 9 780,00 = **880,20**, 9% × 17 604,00 = **1 584,36**, linear health deduction limit **15 100** (final, M.P. 2026 poz. 1163). Danina 4%, with qualified IP BOX income in the base (art. 30h ust. 2 pkt 4 uPIT, Dz.U. 2026 poz. 1585).
 
 Constants:
 - Full ZUS month: base 6 019,80. Emerytalna r(1 175,06496) = 1 175,06, rentowe r(481,584) = 481,58, chorobowa r(147,4851) = 147,49, wypadkowa r(100,53066) = 100,53: social **1 904,66**. FP+FS r(147,4851) = **147,49**. Month total **2 052,15**. Year: S = 12 × 1 904,66 = **22 855,92**, FP = **1 769,88**, together 24 625,80.
@@ -145,15 +144,14 @@ Constants:
 
 ---
 
-## Y1: full ZUS all year, revenue 200 000 (current law and reform; case `27N-317` / `27N-318`)
+## Y1: full ZUS all year, revenue 200 000 (case `27N-217`)
 
 - D = 200 000. Taxable scale base (art. 26 method) = 200 000 − 1 769,88 − 22 855,92 = **175 374,20**.
-- **Skala, current law:** 10 800 + 32% × 55 374,20 = 10 800 + 17 719,744 = **28 519,74**. Health 9% × 175 374,20 = 15 783,678 → **15 783,68**. Total = 28 519,74 + 15 783,68 + 24 625,80 = **68 929,22**.
-- **Skala, reform:** 16 800 + 32% × 25 374,20 = 16 800 + 8 119,744 = **24 919,74** (exactly 3 600 less: above 150 000 the reform saves 20 400 − 16 800). Total **65 329,22**.
-- **Liniowy** (same in both scenarios, danina 0): health 4,9% × 175 374,20 = 8 593,3358 → **8 593,34** (< 15 100, fully deductible). Base = 175 374,20 − 8 593,34 = 166 780,86. PIT 19% = 31 688,3634 → **31 688,36**. Total = 31 688,36 + 8 593,34 + 24 625,80 = **64 907,50**.
-- **Ryczałt 12%** (same in both scenarios; 200 000 ≤ 1 093 750 so eligible, and below 1 312 500 so no 17%): tier revenue (art. 81 ust. 2g) = 200 000 − 22 855,92 = 177 144,08, tier 2 → 12 × 874,80 = **10 497,60**, 50% = 5 248,80. Base = 200 000 − 22 855,92 − 5 248,80 = 171 895,28. PIT = 20 627,4336 → **20 627,43**. Total = 20 627,43 + 10 497,60 + 24 625,80 = **55 750,83**.
+- **Skala:** 10 800 + 32% × 55 374,20 = 10 800 + 17 719,744 = **28 519,74**. Health 9% × 175 374,20 = 15 783,678 → **15 783,68**. Total = 28 519,74 + 15 783,68 + 24 625,80 = **68 929,22**.
+- **Liniowy** (danina 0): health 4,9% × 175 374,20 = 8 593,3358 → **8 593,34** (< 15 100, fully deductible). Base = 175 374,20 − 8 593,34 = 166 780,86. PIT 19% = 31 688,3634 → **31 688,36**. Total = 31 688,36 + 8 593,34 + 24 625,80 = **64 907,50**.
+- **Ryczałt 12%:** tier revenue (art. 81 ust. 2g) = 200 000 − 22 855,92 = 177 144,08, tier 2 → 12 × 880,20 = **10 562,40**, 50% = 5 281,20. Base = 200 000 − 22 855,92 − 5 281,20 = 171 862,88. PIT = 20 623,5456 → **20 623,55**. Total = 20 623,55 + 10 562,40 + 24 625,80 = **55 811,75**.
 
-## Y2: ulga na start from 15.10.2026 carried into 2027 (current law; case `27N-319`)
+## Y2: ulga na start from 15.10.2026 carried into 2027 (case `27N-218`)
 Input: revenue 90 000, costs 10 000, start **2026-10-15**, path ulga, chorobowa on.
 
 1. October 2026 is partial, so it is free; the 6 full months are November 2026 – April 2027. In 2027: January–April = ulga (no social, no FP).
@@ -162,36 +160,32 @@ Input: revenue 90 000, costs 10 000, start **2026-10-15**, path ulga, chorobowa 
 
 - **Skala:** D = 80 000. Base = 80 000 − 3 758,80 = 76 241,20. PIT = 12% × 76 241,20 − 3 600 = 9 148,944 − 3 600 = **5 548,94**. Health = 9% × 76 241,20 = 6 861,708 → **6 861,71** (> 5 346). Total = 5 548,94 + 6 861,71 + 3 758,80 = **16 169,45**.
 - **Liniowy:** 4,9% × 76 241,20 = 3 735,82 < 5 346, so health = **5 346,00** (minimum), fully deductible. Base = 80 000 − 3 758,80 − 5 346 = 70 895,20. PIT = 13 470,088 → **13 470,09**. Total = 13 470,09 + 5 346 + 3 758,80 = **22 574,89**.
-- **Ryczałt 12%:** tier revenue = 90 000 − 3 758,80 = 86 241,20, tier 2 → **10 497,60**, 50% = 5 248,80. Base = 90 000 − 3 758,80 − 5 248,80 = 80 992,40. PIT = 9 719,088 → **9 719,09**. Total = 9 719,09 + 10 497,60 + 3 758,80 = **23 975,49**.
+- **Ryczałt 12%:** tier revenue = 90 000 − 3 758,80 = 86 241,20, tier 2 → **10 562,40**, 50% = 5 281,20. Base = 90 000 − 3 758,80 − 5 281,20 = 80 960,00. PIT = **9 715,20**. Total = 9 715,20 + 10 562,40 + 3 758,80 = **24 036,40**.
 
-## Y3: joint filing under the reform scale (case `27N-320`)
-Input: revenue 400 000, costs 50 000, spouse income 60 000, full ZUS, **reform on**.
+## Y3: joint filing (case `27N-219`)
+Input: revenue 400 000, costs 50 000, spouse income 60 000, full ZUS.
 
 - D = 350 000. Taxpayer's income after FP and S (art. 26) = 350 000 − 1 769,88 − 22 855,92 = **325 374,20**.
-- Joint (art. 6 ust. 2, unchanged by UD458: 2 × T(½)): half = (325 374,20 + 60 000) / 2 = 192 687,10. T(half) = 16 800 + 32% × 42 687,10 = 16 800 + 13 659,872 = 30 459,872. Doubled = 60 919,744 → **60 919,74**. (Effective joint thresholds 260 000 / 300 000, kwota zmniejszająca 7 200.)
-- Health = 9% × 325 374,20 = 29 283,678 → **29 283,68**.
-- Baseline = spouse's own PIT: T(60 000) = 7 200 − 3 600 = **3 600**. Other income 0.
-- **taxScaleJoint** = 60 919,74 + 29 283,68 + 24 625,80 − 3 600 = **111 229,22**.
-- **taxScale** (individual): T(325 374,20) = 16 800 + 32% × 175 374,20 = 16 800 + 56 119,744 = **72 919,74**. Total = 72 919,74 + 29 283,68 + 24 625,80 = **126 829,22**.
-- **Liniowy** (limit 15 100 binds): health = 4,9% × 325 374,20 = 15 943,3358 → **15 943,34**; deductible min(15 943,34; 15 100) = 15 100. Base = 325 374,20 − 15 100 = 310 274,20. PIT = 58 952,098 → **58 952,10**. Total = 58 952,10 + 15 943,34 + 24 625,80 = **99 521,24**.
-- Cross-check, **current law** for the same input: joint 2 × (10 800 + 32% × 72 687,10) = 2 × 34 059,872 = **68 119,74**, total **118 429,22** (reform saves 7 200 = 2 × 3 600); individual 10 800 + 32% × 205 374,20 = **76 519,74**, total **130 429,22**.
+- Joint (art. 6 ust. 2: 2 × T(½)): half = (325 374,20 + 60 000) / 2 = 192 687,10. 2 × (10 800 + 32% × 72 687,10) = 2 × 34 059,872 = **68 119,74**.
+- Health = 9% × 325 374,20 = 29 283,678 → **29 283,68**. Baseline = spouse's own PIT: T(60 000) = 7 200 − 3 600 = **3 600**.
+- **taxScaleJoint** = 68 119,74 + 29 283,68 + 24 625,80 − 3 600 = **118 429,22**.
+- **taxScale** (individual): 10 800 + 32% × 205 374,20 = **76 519,74**; total **130 429,22**.
 
-## Y4: reform ryczałt with the 17% surcharge above 300 000 EUR (case `27N-321`)
-Input: revenue 1 500 000, **2026 revenue 800 000**, start **2025-08-15**, path pref, chorobowa on, **reform on**.
+## Y4: high ryczałt revenue, small ZUS carried over from 2025 (case `27N-220`)
+Input: revenue 1 500 000, start **2025-08-15**, path pref, chorobowa on.
 
 1. Schedule: August 2025 is a partial preferential month, then 24 full preferential months September 2025 – August 2027 (art. 18a; decision D4); full ZUS from September 2027.
    S = 8 × 469,85 + 4 × 1 904,66 = 3 758,80 + 7 618,64 = **11 377,44**; FP = 4 × 147,49 = **589,96**. n = 12.
-2. Eligibility: 800 000 ≤ 250 000 × 4,3750 = 1 093 750 → ryczałt available.
-3. **Ryczałt 12%:** tier revenue = 1 500 000 − 11 377,44 > 300 000 → tier 3: 12 × 1 574,64 = **18 895,68**, 50% = 9 447,84.
-   - Total deduction = 11 377,44 + 9 447,84 = 20 825,28.
-   - Surcharge threshold 300 000 × 4,3750 = 1 312 500. Excess = 187 500.
-   - Deduction split in proportion to revenue (assumption, bill text unknown): 20 825,28 × 1 312 500 / 1 500 000 = **18 222,12**; 20 825,28 × 187 500 / 1 500 000 = **2 603,16**.
-   - 12% part: (1 312 500 − 18 222,12) × 12% = 1 294 277,88 × 12% = 155 313,3456 → **155 313,35**.
-   - 17% part: (187 500 − 2 603,16) × 17% = 184 896,84 × 17% = 31 432,4628 → **31 432,46**.
-   - PIT = **186 745,81**. Total = 186 745,81 + 18 895,68 + 11 377,44 + 589,96 = **217 608,89**.
-4. **Liniowy (reform, danina 5%):** health = 4,9% × (1 500 000 − 589,96 − 11 377,44) = 4,9% × 1 488 032,60 = 72 913,5974 → **72 913,60**; deductible 15 100. Base = 1 488 032,60 − 15 100 = 1 472 932,60. PIT = 279 857,194 → **279 857,19**. Danina = 5% × 472 932,60 = 23 646,63 → **23 646,63**. Total = 279 857,19 + 23 646,63 + 72 913,60 + 11 377,44 + 589,96 = **388 384,82**.
-5. Cross-check, **current law** (no 17%, danina 4%): ryczałt 12% = 12% × (1 500 000 − 20 825,28) = 12% × 1 479 174,72 = **177 500,97**, total **208 364,05** (the 17% surcharge costs 5% × 184 896,84 = 9 244,84); liniowy danina 4% × 472 932,60 = **18 917,30**, total **383 655,49**.
-6. If the 2026 revenue were 1 100 000 (> 1 093 750), every ryczałt variant would be flagged `unavailable` and the best variant would be liniowy (388 384,82).
+2. **Ryczałt 12%:** tier 3: 12 × 1 584,36 = **19 012,32**, 50% = 9 506,16. PIT = 12% × (1 500 000 − 11 377,44 − 9 506,16) = 12% × 1 479 116,40 = **177 493,97**. Total = 177 493,97 + 19 012,32 + 11 377,44 + 589,96 = **208 473,69**.
+3. **Liniowy:** health = 4,9% × (1 500 000 − 589,96 − 11 377,44) = 4,9% × 1 488 032,60 → **72 913,60**; deductible 15 100. Base 1 472 932,60. PIT **279 857,19**. Danina = 4% × 472 932,60 = **18 917,30**. Total **383 655,49**.
+
+## Y5: danina from qualified IP BOX income (case `27N-221`)
+Input: revenue 1 500 000, IP BOX 100%, full ZUS; social contributions booked as costs (the only useful method: nothing is taxed on the scale or linearly).
+
+- Qualified income q = 1 500 000 − 1 769,88 − 22 855,92 = **1 475 374,20**. IP BOX tax 5% = **73 768,71**.
+- Danina (art. 30h ust. 2 pkt 4, no deductions – ust. 2a) = 4% × 475 374,20 = 19 014,968 → **19 014,97** (2026: 0).
+- **Liniowy + IP BOX:** health 4,9% × q = **72 293,34**. Total = 73 768,71 + 19 014,97 + 72 293,34 + 24 625,80 = **189 702,82**.
+- **Skala + IP BOX:** health 9% × q = **132 783,68**. Total **250 193,16**.
 
 ---
 
@@ -204,7 +198,7 @@ Conventions of the family mode (see `refModel.mjs`, "Family reliefs"):
 - Refund cap (art. 27f ust. 9–10): social contributions "podlegające odliczeniu" under art. 26 (not in costs, not deducted in PIT-36L/PIT-28) + health paid minus health deducted in PIT-36L/PIT-28 (literal ust. 9 pkt 2: scale health in full, the non-deducted 50% of ryczałt health and linear health above the deducted amount count; app 4c0ee3d excluded the latter two – fix in progress) + contributions on other income + spouse's (married). The taxpayer's JDG social contributions count on liniowy/ryczałt only when he files PIT-36/37 (other income > 0).
 - Contributions on other income / spouse when not given: G = r((D + 3 000) / 0,8629), social r(13,71% × G), health r(9% × (G − social)); e.g. 60 000 → 15 679,62; 50 000 → 13 190,79; 30 000 → 8 213,13; 10 000 → 3 235,48.
 
-## R1: single parent, one child, other income 60 000, business 100 000, ZUS off (research §4.2; case `FN-242`)
+## R1: single parent, one child, other income 60 000, business 100 000, ZUS off (research §4.2; case `FN-232`)
 
 - Relief 12 × 92,67 = **1 112,04**. One child without a disability certificate → income limit applies.
 - **H0**: single-parent mode 2 × T(30 000) = 2 × (3 600 − 3 600) = 0; nothing to deduct; refund min(1 112,04; cap 15 679,62) = 1 112,04. H0 = **−1 112,04** (individually: T(60 000) = 3 600 − 1 112,04 = 2 487,96, worse).
@@ -214,7 +208,7 @@ Conventions of the family mode (see `refModel.mjs`, "Family reliefs"):
 - **Ryczałt 12%**: health tier 2 → **9 966,96**, 50% = 4 983,48; ryczałt 12% × 95 016,52 = 11 401,98; other 3 600; limit income = other 60 000 > 56 000 (cautious) → no relief. PIT **15 001,98**; total **26 080,98**. (Literal 112 000: relief 1 112,04 would be deducted from the 3 600 → −1 112,04; `alt.familySingleParentLimitLiteral`.)
 - Research §4.2 counted only PIT: 22 112,04 − 9 000 = 13 112,04 ✓.
 
-## R2: married, separate returns, spouse 50 000, 3 children (3rd for 5 months), revenue 180 000, costs 30 000, full ZUS 2026 (case `FN-243`)
+## R2: married, separate returns, spouse 50 000, 3 children (3rd for 5 months), revenue 180 000, costs 30 000, full ZUS 2026 (case `FN-233`)
 
 - Relief: Jan–Jul 2 × 92,67 × 7 = 1 297,38; Aug–Dec (92,67 × 2 + 166,67) × 5 = 1 760,05; **3 057,43**. Three children → no income limit.
 - Spouse: separate PIT T(50 000) = 2 400; contributions (estimate) 13 190,79.
@@ -223,7 +217,7 @@ Conventions of the family mode (see `refModel.mjs`, "Family reliefs"):
 - **Liniowy**: health 4,9% × 126 878,88 = **6 217,07**; base 126 878,88 − 6 217,07 = 120 661,81 → **22 925,74**. Only the spouse can deduct: used 2 400, refund 657,43 (cap = spouse's 13 190,79; the taxpayer files no PIT-36/37). `pit` = 22 925,74 + 2 400 − 2 400 − 657,43 = **22 268,31**; total 22 268,31 + 6 217,07 + 23 121,12 + 657,43 = **52 263,93** (the business changes nothing in the relief).
 - **Ryczałt 12%**: tier revenue 158 540,52 → **9 966,96**; base 180 000 − 21 459,48 − 4 983,48 = 153 557,04 → 18 426,84; `pit` 18 426,84 − 657,43 = **17 769,41**; total **51 514,92**.
 
-## R3: ulga 4+ with the 8,5% / 12,5% band, 4 children, revenue 150 000, limit used elsewhere 20 000, other income 30 000 (case `FN-244`)
+## R3: ulga 4+ with the 8,5% / 12,5% band, 4 children, revenue 150 000, limit used elsewhere 20 000, other income 30 000 (case `FN-234`)
 
 - Exemption E = min(85 528 − 20 000; 150 000) = **65 528**. Relief (92,67 × 2 + 166,67 + 225) × 12 = **6 924,12** (no limit). Other-income contributions (estimate) 8 213,13.
 - **H0**: T(30 000) = 0 → refund min(6 924,12; 8 213,13) = 6 924,12; H0 = **−6 924,12**.
@@ -231,12 +225,12 @@ Conventions of the family mode (see `refModel.mjs`, "Family reliefs"):
 - **Liniowy**: taxable 150 000 − 65 528 − 1 661,64 − 21 459,48 − 6 217,07 = 55 133,81 → 10 475,42 (health **6 217,07** on the unreduced base); refund 6 924,12; `pit` **3 551,30**; total **39 813,61**.
 - **Skala**: base 84 472 − 1 661,64 + 30 000 − 21 459,48 = 91 350,88; T = 10 962,11 − 3 600 = 7 362,11; whole relief deducted; `pit` **437,99**; health **11 419,10**; total **41 902,33**.
 
-## R4: 2027 reform, 5 children, other income 10 000, revenue 150 000, full ZUS 2027 (case `FN-245`; RD7-like)
+## R4: 2027, 5 children, other income 10 000, revenue 150 000, full ZUS 2027 (case `FN-235`; RD7-like)
 
 - Relief (92,67 × 2 + 166,67 + 225 × 2) × 12 = **9 624,12**. Other-income contributions (estimate) **3 235,48**. H0: T(10 000) = 0 → refund 3 235,48 → **H0 = −3 235,48**.
 - **Liniowy, social from other income (method `scale`)** – optimal because it lifts the refund cap: health 4,9% × 125 374,20 = **6 143,34**; base 148 230,12 − 6 143,34 = 142 086,78 → 26 996,49; other income 10 000 − 10 000 = 0; cap 22 855,92 + 3 235,48 = 26 091,40 → refund **9 624,12**. `pit` 26 996,49 − 9 624,12 = **17 372,37**; total 17 372,37 + 6 143,34 + 24 625,80 + 3 235,48 = **51 376,99**. (Method `lin`: base 119 230,86 → 22 653,86, refund only 3 235,48 → 53 423,00, worse by 2 046,01.)
-- **Skala (reform)**: base 148 230,12 + 10 000 − 22 855,92 = 135 374,20 → 12 000 + 24% × 5 374,20 = **13 289,81**; relief fully deducted; `pit` **3 665,69**; health 9% × 125 374,20 = **11 283,68**; total **42 810,65**. Current law 2027: 10 800 + 32% × 15 374,20 = 15 719,74 → `pit` 6 095,62, total **45 240,58**.
-- **Ryczałt 3% (method `scale`)**: S 10 000 from other income, 12 855,92 not deducted; tier revenue 150 000 − 12 855,92 = 137 144,08 → **10 497,60**; base 150 000 − 5 248,80 = 144 751,20 → 4 342,54; cap 22 855,92 + 3 235,48 → refund 9 624,12; `pit` **−5 281,58**; total **33 077,30** (method `ryczalt`: ryczałt 3 656,86; cap 3 235,48 + non-deducted 50% health 5 248,80 = 8 484,28 → refund 8 484,28; `pit` −4 827,42 → total −4 827,42 + 10 497,60 + 24 625,80 + 3 235,48 = 33 531,46, worse by 454,16).
+- **Skala**: base 148 230,12 + 10 000 − 22 855,92 = 135 374,20 → 10 800 + 32% × 15 374,20 = 15 719,74; relief fully deducted; `pit` **6 095,62**; health 9% × 125 374,20 = **11 283,68**; total **45 240,58**.
+- **Ryczałt 3% (method `scale`)**: S 10 000 from other income, 12 855,92 not deducted; tier revenue 137 144,08 → **10 562,40**; base 150 000 − 5 281,20 = 144 718,80 → 4 341,56; cap 22 855,92 + 3 235,48 → refund 9 624,12; `pit` **−5 282,56**; total **33 141,12**.
 
 ## R5: per-child periods (model only – the app at 4c0ee3d takes a number of months, fix in progress)
 

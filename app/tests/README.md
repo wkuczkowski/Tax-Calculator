@@ -64,16 +64,14 @@ Covered scenarios include:
 
 Explicit, hand-computed assertions for the multi-year mode: 2027 constants
 and statuses (full ZUS 2052,15 / month, small ZUS 469,85, minimum health
-5346,00 / year, ryczałt health 524,88 / 874,80 / 1574,64, linear limit
+5346,00 / year, ryczałt health 528,12 / 880,20 / 1584,36, linear limit
 15 100), ZUS starts carried over from 2025/2026, forecast badges and the
-„Wartości prognozowane” export section, the scenario „Projekt zmian 2027
-(UD458 + UD116)” (scale 12/24/32% for B = 140 000 and 200 000, joint
-taxation, ryczałt 17% over 1 312 500 zł, ryczałt limit 1 093 750 zł and the
-new-business exception, 5% levy including IP BOX), the year switch
-(`?rok=`, `&projekt=1`) and the default-year rule; the review fixes
+„Wartości prognozowane” export section, the 2027 solidarity levy with IP BOX
+income, the ryczałt warnings (related parties, health exemption with a
+minimum-wage job, the 2 mln € limit), the year switch (`?rok=`; the old
+`&projekt=1` is removed) and the default-year rule; the review fixes
 (forecast badges only for values that differ between variants, ZUS forecasts
-once on the ZUS card, canonical `?rok=`/`&projekt=` address, unavailable
-ryczałt without a draft delta, eligibility text only when relevant, the
+once on the ZUS card, canonical address, the
 year hint „Rozliczasz rok 2026? Przełącz na 2026.”).
 
 ### 4. `family.test.js` (no snapshots)
@@ -114,10 +112,8 @@ graphic (`.slider`) itself is clicked, not only its text label.
 
 `loadCalculator()` opens the page with `?rok=2026` by default, so the older
 tests (and `tools/refmodel`) keep testing 2026 whatever today's date is.
-Options: `loadCalculator({ year: 2027 })`, `{ year: 2027, reform: true }`,
-`{ year: null, today: "2026-11-01" }` (no `?rok=`, fixed date → default-year
-rule), `{ url: "http://localhost/?rok=…" }`. Helpers: `setYear(2027)`,
-`setReform(true)`, `setPrevYearRevenue(value)`.
+Options: `loadCalculator({ year: 2027 })`, `{ year: null, today: "2026-11-01" }` (no `?rok=`, fixed date → default-year
+rule), `{ url: "http://localhost/?rok=…" }`. Helpers: `setYear(2027)`.
 
 Snapshot note (multi-year change): `TAX_CONSTANTS > matches the recorded
 baseline` changes (new keys such as `PIT_SCALE_BANDS`,

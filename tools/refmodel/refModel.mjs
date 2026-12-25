@@ -1,5 +1,4 @@
 // Independent reference model: Polish JDG tax + ZUS burden, tax years 2026 and 2027
-// (2027: current law, or the draft reform UD458 + UD116 with input.reform2027 = true).
 //
 // Built from the statutes, docs/decyzje/specyfikacja-zus.md (SPEC_ZUS), docs/prawo/research-zus-2026.md
 // and docs/prawo/audyt-logiki-2026.md WITHOUT looking at the calculator implementation
@@ -10,9 +9,9 @@
 //   uPIT   – ustawa o PIT, t.j. Dz.U. 2026 poz. 592
 //   uRycz  – ustawa o zryczałtowanym podatku dochodowym, t.j. Dz.U. 2025 poz. 843
 //   uŚOZ   – ustawa o świadczeniach opieki zdrowotnej, t.j. Dz.U. 2025 poz. 1461
-//   uSUS   – ustawa o systemie ubezpieczeń społecznych, t.j. Dz.U. 2026 poz. 199
-//   PP     – Prawo przedsiębiorców, t.j. Dz.U. 2025 poz. 1480
-//   uRP    – ustawa o rynku pracy i służbach zatrudnienia, Dz.U. 2025 poz. 620
+//   uSUS   – ustawa o systemie ubezpieczeń społecznych, t.j. Dz.U. 2026 poz. 1474
+//   PP     – Prawo przedsiębiorców, t.j. Dz.U. 2026 poz. 1484
+//   uRP    – ustawa o rynku pracy i służbach zatrudnienia, t.j. Dz.U. 2026 poz. 1575
 //   ZUS-FP – ZUS poradnik "Zasady opłacania składek na FP, FGŚP, FEP i FS" (stan 1.06.2025)
 //
 // Money: every published amount is rounded to grosze (0.01 zł). Social contributions are
@@ -29,18 +28,13 @@
 //          chorobowe, birthDate: 'YYYY-MM-DD'|null, sex: 'K'|'M'|null,
 //          employmentContract, wakacje },
 //   year: 2026 | 2027,                    // tax year (default 2026)
-//   reform2027: false,                    // 2027 only: draft reform UD458 + UD116 scenario
-//   revenuePrevYear: null,                // reform only: 2026 revenue for the 250 000 EUR ryczałt limit;
-//                                         // null = same as `revenue`; ignored when the business starts in 2027
 // }
-// Extra option (not in DEFAULT_OPTIONS so 2026 output stays byte-identical): `eurRate` – EUR/PLN rate
-// for the reform's EUR limits (default EUR_RATE_2027_FORECAST).
 // OUTPUT: see computeAll().
 
 // ---------------------------------------------------------------------------
 // Constants per tax year. computeAll() activates one set (module-level `C`, see useYear()).
 // Every value is re-derived from the source named next to it, never from the app's taxConstants.js.
-// Status of 2027 values: F = final (published act), P = forecast, D = draft bill (reform2027 only).
+// Status of 2027 values: F = final (published act), P = forecast.
 // ---------------------------------------------------------------------------
 // Ryczałt health amount: 9% × (60% | 100% | 180%) × average Q4 wage, base rounded to grosze first
 // (ZUS/GUS publish e.g. 5 537,18 × 9% = 498,35 for 2026) – art. 81 ust. 2e–2f uŚOZ.
@@ -90,55 +84,32 @@ const CONSTANTS_2026 = {
   FOUR_PLUS_LIMIT: 85528, // art. 21 ust. 1 pkt 153 and ust. 44 uPIT (shared limit with pkt 148, 152, 154)
   EST_EMPLOYEE_COSTS: 3000, // estimate of contributions on "other income" (research §4.1 pt 5): KUP 12 × 250
   EST_EMPLOYEE_SOCIAL_RATE: 0.1371, // employee social 9,76 + 1,5 + 2,45
-  RYCZALT_EUR_RULES: null, // no 250k/300k EUR rules (2 mln EUR prior-year limit not modelled, as in 2026)
+  // The 2 mln EUR prior-year limit (art. 6 ust. 4 pkt 1 uRycz) is not modelled: it needs last year's revenue.
 };
 
-// 2027, CURRENT LAW (no UD458/UD116). Sources: research_2027.md §1, SPEC_MULTIYEAR.md.
+// 2027. Sources: the acts named below; decision log section 13 (state of 25.12.2026). The vetoed act of
+// 5.11.2026 (Sejm prints 3293, 3418: scale 12/24/32, danina 5%, ryczałt limit 250 000 EUR) is not law.
 const CONSTANTS_2027 = {
   ...CONSTANTS_2026,
   YEAR: 2027,
   MIN_WAGE: 4950.0, // F: rozp. RM z 14.09.2026, Dz.U. 2026 poz. 1213 § 1 (verified in the PDF)
-  FULL_BASE: 6019.8, // P: 60% × 10 033 (projekt ustawy budżetowej 2027 art. 24) – art. 18 ust. 8 uSUS; final with the MRPiPS obwieszczenie (~XI 2026)
+  FULL_BASE: 6019.8, // F: 60% × 10 033 (M.P. 2026 poz. 1098) – art. 18 ust. 8 uSUS
   PREF_BASE: 1485.0, // F: 30% × 4 950 – art. 18a ust. 1 uSUS
   // RATE_EMER/RENT/CHOR unchanged (F); RATE_WYP 1,67% (F to 03.2027, P from 04.2027);
-  // FP 1% + FS 1,45% (P: projekt UB 2027 art. 25–26).
+  // FP 1% + FS 1,45% (P until published in Dz.U.: UB 2027, druk 3150, art. 25–26).
   HEALTH_MIN_MONTHLY: 445.5, // F: 9% × 4 950 – art. 81 ust. 2/2b uŚOZ; SPEC_MULTIYEAR: all 12 months × 445,50 (Jan 2027 simplification as in 2026)
-  LINEAR_HEALTH_DEDUCTION_LIMIT: 15100, // P: art. 30c ust. 2b uPIT: 14 100 × 300 990/282 600 = 15 017,55 → up to full 100 zł; MF obwieszczenie by 31.12.2026
-  AVG_WAGE_Q4: 9720, // P: SPEC_MULTIYEAR "≈ 9 720" (research: 9 228,64 × 1,0534 ≈ 9 721,52); GUS ~22.01.2027
-  RYCZALT_HEALTH_MONTHLY: ryczaltHealthFromWage(9720), // P: 524,88 / 874,80 / 1 574,64
-};
-
-// Forecast EUR/PLN for the UD458 ryczałt limits: art. 4 ust. 2 uRycz – NBP average rate of the first
-// working day of October of the preceding year (1.10.2026), NOT rounded. Unknown on 25.09.2026, so the
-// latest known NBP rate is used: table 187/A/NBP/2026 of 25.09.2026, EUR mid = 4,3750
-// (https://api.nbp.pl/api/exchangerates/rates/a/eur/last/10/). Override with option `eurRate`.
-export const EUR_RATE_2027_FORECAST = 4.375;
-
-// 2027 with the draft reform (UD458 as published on RCL 21.08.2026 + UD116 adopted by RM 22.09.2026).
-// Status D (draft, not enacted) for every value below. Source: research_2027_reforms.md §2, §3, §5.
-const REFORM_2027 = {
-  SCALE_BRACKETS: [
-    { upTo: 130000, over: 0, fixed: 0, rate: 0.12, minus: 3600 }, // UD458 art. 27 ust. 1: 12% minus 3 600 (constant)
-    { upTo: 150000, over: 130000, fixed: 12000, rate: 0.24, minus: 0 }, // 12 000 zł + 24% nadwyżki ponad 130 000
-    { upTo: Infinity, over: 150000, fixed: 16800, rate: 0.32, minus: 0 }, // 16 800 zł + 32% nadwyżki ponad 150 000
-  ],
-  DANINA_RATE: 0.05, // UD458 art. 30h ust. 1 (4% → 5%), first for 2027 income
-  DANINA_INCLUDES_IPBOX: true, // UD116: base extended by qualified IP BOX income (art. 30ca ust. 3)
-  RYCZALT_EUR_RULES: {
-    eligibilityLimitEur: 250000, // UD458: 2026 revenue ≤ 250 000 EUR (art. 6 ust. 4 pkt 1 uRycz as amended)
-    surchargeThresholdEur: 300000, // UD458: 17% on revenue above 300 000 EUR in the year (art. 12 ust. 1 pkt 1, ust. 15)
-    surchargeRate: 0.17,
-  },
+  LINEAR_HEALTH_DEDUCTION_LIMIT: 15100, // F: M.P. 2026 poz. 1163 (art. 30c ust. 2b–2c uPIT)
+  AVG_WAGE_Q4: 9780, // P: 9 228,64 × (9 386,28 / 8 854,61, Q3 2026 y/y: M.P. 2026 poz. 1032, M.P. 2025 poz. 1118) = 9 782,77 ≈ 9 780; GUS ~22.01.2027
+  RYCZALT_HEALTH_MONTHLY: ryczaltHealthFromWage(9780), // P: 528,12 / 880,20 / 1 584,36
+  DANINA_INCLUDES_IPBOX: true, // F: art. 30h ust. 2 pkt 4 uPIT as amended by Dz.U. 2026 poz. 1585 (first for 2027 income); rate stays 4%
 };
 
 export const CONSTANTS_BY_YEAR = { 2026: CONSTANTS_2026, 2027: CONSTANTS_2027 };
 
-export function constantsFor(year = 2026, reform2027 = false, eurRate = EUR_RATE_2027_FORECAST) {
+export function constantsFor(year = 2026) {
   const base = CONSTANTS_BY_YEAR[year];
   if (!base) throw new Error('no constants for year ' + year);
-  if (!reform2027) return base;
-  if (year !== 2027) throw new Error('reform2027 applies only to year 2027');
-  return { ...base, ...REFORM_2027, SCENARIO: 'reform2027', EUR_RATE: eurRate };
+  return base;
 }
 
 // Active constant set. computeAll() switches it for the duration of one (synchronous) call.
@@ -237,8 +208,7 @@ const daysInMonth = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 const monthIndex = (y, m) => y * 12 + (m - 1); // absolute month number
 
 // Scale tax (art. 27 ust. 1 uPIT) evaluated from the bracket table of the active year:
-//   2026 / 2027 current law: 12% − 3 600 up to 120 000; 10 800 + 32% above.
-//   2027 reform (UD458): 12% − 3 600 up to 130 000; 12 000 + 24% to 150 000; 16 800 + 32% above.
+//   2026 / 2027: 12% − 3 600 up to 120 000; 10 800 + 32% above.
 export function scaleTaxRaw(base) {
   if (base <= C.SCALE_FREE) return 0;
   const b = C.SCALE_BRACKETS.find((x) => base <= x.upTo);
@@ -258,10 +228,11 @@ export function jointScaleTax(ownBase, spouseBase, opts = DEFAULT_OPTIONS) {
   const half = baseRound((pos(ownBase) + pos(spouseBase)) / 2, opts);
   return taxRound(2 * scaleTaxRaw(half), opts);
 }
-// Danina (art. 30h uPIT): 4% (reform 2027: 5%) of the excess over 1 000 000 of incomes from art. 27,
+// Danina (art. 30h uPIT): 4% of the excess over 1 000 000 of incomes from art. 27,
 // 30b, 30c, 30f after deducted social (art. 26 ust. 1 pkt 2, 30c ust. 2 pkt 1) and linear health
 // (30c ust. 2 pkt 2). Ryczałt income is never part of the base. IP BOX (30ca) income is outside the
-// base under current law and inside it under UD116 (callers add it when C.DANINA_INCLUDES_IPBOX).
+// base in 2026 and inside it, without deductions, from 2027 (ust. 2 pkt 4, ust. 2a; callers add it when
+// C.DANINA_INCLUDES_IPBOX).
 export function danina(base) {
   return r2(C.DANINA_RATE * pos(base - C.DANINA_THRESHOLD));
 }
@@ -591,7 +562,7 @@ function evalScale(ctx, opts, { ip, joint, single = false }) {
     const pitIp = ip ? taxRound(C.IPBOX_RATE * baseRound(q, opts), opts) : 0;
     const healthBase = ctx.D - ctx.FP - ctx.S;
     const health = r2(Math.max(C.HEALTH_SCALE_RATE * healthBase, C.HEALTH_MIN_MONTHLY * ctx.n));
-    // UD116 (reform 2027): qualified IP BOX income (art. 30ca ust. 3) joins the danina base.
+    // From 2027: qualified IP BOX income (art. 30ca ust. 3) joins the danina base.
     const dan = danina(taxable + (ip && C.DANINA_INCLUDES_IPBOX ? q : 0));
     const baseline = baselineFor(ctx, opts, joint);
     const pit = r2(pitScale + pitIp);
@@ -701,24 +672,17 @@ function ryczaltTier(rev) {
 // Ryczałt tax on a set of buckets {rateKey: revenue} given the total deduction Dtot, split in
 // proportion to revenues (art. 11 ust. 3 uRycz; audit B1/B2 – 8,5% and 12,5% are different rates).
 //
-// Reform 2027 (UD458, `surcharge` = { threshold: 300 000 × EUR rate, rate: 0.17 }): revenue above the
-// threshold is taxed at 17%. ASSUMPTIONS (no bill text): with several rates the excess is split across
-// the buckets in proportion to their revenue (chronology unknown); the 8,5%/12,5% split applies to the
-// bucket's non-excess part; all excess portions are pooled into one 17% part; the total deduction is
-// split in proportion to revenue over all parts, the 17% part included.
-//
 // 4+ exemption (art. 21 ust. 1 pkt 153, `exempt` = E zł of revenue): the exempt revenue is the FIRST
 // revenue of the year (exemption "od początku roku" until the limit is used – KIS
 // 0115-KDIT2.4011.544.2023.1.AB). ASSUMPTIONS (RD16, research §8.9): with several rates E is split in
-// proportion to the buckets' revenue; inside the 8,5%/12,5% bucket E uses up the part below 100 000 first;
-// the reform's 17% excess (end of the year) is not affected. Deductions are split over taxable parts only.
-function ryczaltTaxOnBuckets(buckets, Dtot, opts, surcharge = null, exempt = 0) {
+// proportion to the buckets' revenue; inside the 8,5%/12,5% bucket E uses up the part below 100 000 first.
+// Deductions are split over taxable parts only.
+function ryczaltTaxOnBuckets(buckets, Dtot, opts, exempt = 0) {
   const parts = [];
   const Ptot = Object.values(buckets).reduce((a, v) => a + (v > 0 ? v : 0), 0);
-  const excess = surcharge && Ptot > surcharge.threshold ? Ptot - surcharge.threshold : 0;
   for (const [key, rev0] of Object.entries(buckets)) {
     if (!(rev0 > 0)) continue;
-    const rev = excess > 0 ? rev0 - (excess * rev0) / Ptot : rev0;
+    const rev = rev0;
     const ex = exempt > 0 ? Math.min(rev, (exempt * rev0) / Ptot) : 0;
     if (key === '8.5-12.5') {
       const p85 = Math.min(rev, C.R85_THRESHOLD) - Math.min(ex, C.R85_THRESHOLD);
@@ -734,7 +698,6 @@ function ryczaltTaxOnBuckets(buckets, Dtot, opts, surcharge = null, exempt = 0) 
       if (rev - ex > 0) parts.push({ rate: Number(key) / 100, rev: rev - ex, key });
     } else parts.push({ rate: Number(key) / 100, rev, key });
   }
-  if (excess > 0) parts.push({ rate: surcharge.rate, rev: excess, key: '17(>300kEUR)' });
   const P = parts.reduce((a, p) => a + p.rev, 0);
   let tax = 0;
   const detail = [];
@@ -782,7 +745,7 @@ function evalRyczalt(ctx, opts, buckets) {
     }
     if (!chosen) throw new Error('no consistent ryczałt tier');
     const { H, Hd, Sr, Sscale, tierRevenue, tier } = chosen;
-    const rt = ryczaltTaxOnBuckets(buckets, Sr + Hd, opts, ctx.ryczaltSurcharge, E);
+    const rt = ryczaltTaxOnBuckets(buckets, Sr + Hd, opts, E);
     const otherTaxable = ctx.other - Sscale;
     const pitOther = scaleTax(otherTaxable, opts);
     const dan = danina(otherTaxable);
@@ -829,8 +792,6 @@ export function normalizeInput(inp) {
     multiRate: Object.assign({ enabled: false, allocations: {} }, inp.multiRate || {}),
     zus,
     year: inp.year === undefined || inp.year === null ? 2026 : Number(inp.year),
-    reform2027: !!inp.reform2027,
-    revenuePrevYear: inp.revenuePrevYear === undefined || inp.revenuePrevYear === null || inp.revenuePrevYear === '' ? null : Number(inp.revenuePrevYear),
     family: normalizeFamily(inp),
   };
 }
@@ -859,21 +820,6 @@ function normalizeFamily(inp) {
   };
 }
 
-// Reform 2027 ryczałt eligibility (UD458; art. 6 ust. 4 uRycz as amended): revenue of the previous
-// year (2026) ≤ 250 000 EUR × rate (art. 4 ust. 2: NBP rate of 1.10.2026, no rounding). A business
-// started in 2027 qualifies regardless of revenue (art. 6 ust. 4 pkt 2 – "bez względu na wysokość
-// przychodów"), even if a 2026 revenue was typed. Empty 2026 revenue = the form's revenue (SPEC).
-export function ryczaltEligibility(inp) {
-  const R = C.RYCZALT_EUR_RULES;
-  if (!R) return null;
-  const limit = r2(R.eligibilityLimitEur * C.EUR_RATE);
-  const s = parseDate(inp.zus.startDate);
-  if (s && s.y === C.YEAR) return { eligible: true, limit, prevRevenue: null, reason: 'business started in ' + C.YEAR };
-  const prev = inp.revenuePrevYear === null ? inp.revenue : inp.revenuePrevYear;
-  const eligible = prev <= limit;
-  return { eligible, limit, prevRevenue: prev, reason: eligible ? null : `2026 revenue ${prev} > 250 000 EUR × ${C.EUR_RATE} = ${limit}` };
-}
-
 function evaluateVariants(inp, sched, n, opts) {
   const ctx = {
     D: inp.revenue - inp.costs,
@@ -883,7 +829,6 @@ function evaluateVariants(inp, sched, n, opts) {
     other: inp.otherScaleIncome,
     spouse: inp.joint.spouseIncome || 0,
     coeff: (inp.ipBox.coeff || 0) / 100,
-    ryczaltSurcharge: C.RYCZALT_EUR_RULES ? { threshold: r2(C.RYCZALT_EUR_RULES.surchargeThresholdEur * C.EUR_RATE), rate: C.RYCZALT_EUR_RULES.surchargeRate } : null,
     E: 0, fourPlusLeft: 0, fam: null, famChild: false, fopts: { ...FAMILY_OPTIONS, ...(opts.family || {}) },
   };
   const F = inp.family;
@@ -927,16 +872,13 @@ function evaluateVariants(inp, sched, n, opts) {
 export function computeAll(rawInput, userOpts = {}) {
   const opts = { ...DEFAULT_OPTIONS, ...userOpts };
   const inp = normalizeInput(rawInput);
-  const eurRate = opts.eurRate !== undefined ? opts.eurRate : EUR_RATE_2027_FORECAST;
-  const prev = useYear(constantsFor(inp.year, inp.reform2027, eurRate));
+  const prev = useYear(constantsFor(inp.year));
   try {
     return computeAllActive(inp, opts);
   } finally {
     useYear(prev);
   }
 }
-
-const RYCZALT_KEYS = new Set([...Object.values(RYCZALT_VARIANT_KEY), 'ryczaltMulti']);
 
 function computeAllActive(inp, opts) {
   const s = parseDate(inp.zus.startDate);
@@ -977,10 +919,6 @@ function computeAllActive(inp, opts) {
   }
   // Spouse on liniowy/ryczałt (art. 6 ust. 8): joint variants computed for information, not available.
   if (inp.family && inp.family.spouseLinRycz) for (const k of ['taxScaleJoint', 'taxScaleIpBoxJoint']) if (out.variants[k]) out.variants[k].unavailable = true;
-  // Reform 2027: ryczałt not available (2026 revenue > 250 000 EUR) → variants stay computed for
-  // information but are flagged and excluded from the ranking (SPEC_MULTIYEAR: "niedostępny").
-  const elig = ryczaltEligibility(inp);
-  if (elig && !elig.eligible) for (const [k, v] of Object.entries(out.variants)) if (RYCZALT_KEYS.has(k)) v.unavailable = true;
   const ranked = Object.entries(out.variants).filter(([, v]) => !v.unavailable).sort((a, b) => a[1].total - b[1].total);
   out.best = ranked.length ? { variant: ranked[0][0], total: ranked[0][1].total } : null;
   out.options = opts;
@@ -994,8 +932,6 @@ function computeAllActive(inp, opts) {
   if (C.YEAR !== 2026) {
     // Extra fields only for years other than 2026, so the 2026 snapshot (expected.json) is unchanged.
     out.year = C.YEAR;
-    out.scenario = C.SCENARIO || 'currentLaw';
-    if (elig) out.ryczaltEligibility = { ...elig, eurRate: C.EUR_RATE, surchargeThreshold: r2(C.RYCZALT_EUR_RULES.surchargeThresholdEur * C.EUR_RATE) };
   }
   return out;
 }

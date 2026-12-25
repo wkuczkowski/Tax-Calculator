@@ -72,13 +72,6 @@
     brandSub: document.getElementById("brandSub"),
     yearCard: document.getElementById("yearCard"),
     yearNotice: document.getElementById("yearNotice"),
-    reformField: document.getElementById("reformField"),
-    reformLabel: document.getElementById("reformLabel"),
-    reformToggle: document.getElementById("reformToggle"),
-    reformHint: document.getElementById("reformHint"),
-    prevYearRevenueField: document.getElementById("prevYearRevenueField"),
-    prevYearRevenueInput: document.getElementById("prevYearRevenue"),
-    prevYearRevenueHint: document.getElementById("prevYearRevenueHint"),
     yearBanner: document.getElementById("yearBanner"),
     yearBannerTag: document.getElementById("yearBannerTag"),
     yearBannerText: document.getElementById("yearBannerText"),
@@ -114,15 +107,15 @@
   };
 
   /* ==================================================
-     Rok podatkowy i scenariusz (warstwa UI)
+     Rok podatkowy (warstwa UI)
      Aktywne stałe wybiera taxYears.setActive(); obliczenia czytają tylko
-     TAX_CONSTANTS. Rok z adresu (?rok=2027, &projekt=1 – scenariusz
-     „Projekt zmian 2027”); bez parametru – reguła roku domyślnego
-     (taxYears.getDefaultYear) z dzisiejszą datą. Data „dzisiaj” jest
+     TAX_CONSTANTS. Rok z adresu (?rok=2027); bez parametru – reguła roku
+     domyślnego (taxYears.getDefaultYear) z dzisiejszą datą. Data „dzisiaj” jest
      używana wyłącznie tutaj, nie w obliczeniach.
   ================================================== */
   const YEAR_PARAM = "rok";
-  const SCENARIO_PARAM = "projekt";
+  // dawny scenariusz „Projekt zmian 2027” (weto) – usuwany ze starych adresów
+  const LEGACY_SCENARIO_PARAM = "projekt";
 
   function getInitialYearState() {
     const params = new URLSearchParams(window.location.search);
@@ -132,36 +125,23 @@
     const valid =
       rawYear !== null && /^\d{4}$/.test(rawYear) && taxYears.has(requested);
     const year = valid ? requested : taxYears.getDefaultYear(new Date());
-    const scenarios = taxYears.scenariosFor(year);
-    // scenariusz tylko przy &projekt=1 i gdy rok go ma
-    const scenario =
-      params.get(SCENARIO_PARAM) === "1" && scenarios.length
-        ? scenarios[0].id
-        : null;
     return {
       year,
-      scenario,
       invalidParam: rawYear !== null && !valid,
       hasYearParam: rawYear !== null,
-      hasParams: rawYear !== null || params.has(SCENARIO_PARAM),
+      hasParams: rawYear !== null || params.has(LEGACY_SCENARIO_PARAM),
     };
   }
 
   const initialYearState = getInitialYearState();
-  taxYears.setActive(initialYearState.year, initialYearState.scenario);
+  taxYears.setActive(initialYearState.year);
 
   function getActiveYear() {
     return taxYears.active().year;
   }
 
-  function getActiveScenario() {
-    const { scenario } = taxYears.active();
-    return scenario ? TAX_SCENARIOS[scenario] : null;
-  }
-
   function getActiveMeta() {
-    const { year, scenario } = taxYears.active();
-    return taxYears.meta(year, scenario);
+    return taxYears.meta(getActiveYear());
   }
 
   // Data weryfikacji stanu prawnego (etykieta w nagłówku, eksport, Założenia)
@@ -307,10 +287,6 @@
     ipBoxCoeff: "Udział dochodu kwalifikowanego IP BOX",
     zusStartDate: "Data rozpoczęcia działalności",
     zusBirthDate: "Data urodzenia",
-    // jak etykieta w formularzu (rok zależny od aktywnego roku)
-    get prevYearRevenue() {
-      return `Przychód z działalności w ${getActiveYear() - 1} r. (limit prawa do ryczałtu)`;
-    },
     familyShare: "Twój udział w uldze na dzieci",
     spouseLinearIncome: "Dochód małżonka z art. 30b i liniowy (limit 112 000 zł)",
     spouseContrib: "Składki małżonka do limitu zwrotu ulgi",
@@ -655,10 +631,6 @@
       validateFourPlusUsed,
       familyEffect.fourPlusUsed,
     );
-    // przychód z roku poprzedniego – tylko w scenariuszu z limitem ryczałtu
-    check("prevYearRevenue", isPrevYearRevenueActive(), () =>
-      validateInput(DOM.prevYearRevenueInput.value, "prevYearRevenue"),
-    );
     check("ipBoxCoeff", isIpBoxEnabled(), () => validateIpBoxCoeff());
     const rateErrors = [];
     DOM.rateInputs.forEach((input) => {
@@ -716,9 +688,7 @@
        kolejny przedział: kwota bazowa + stawka × nadwyżka ponad dolną
        granicę przedziału; kwota bazowa = podatek od tej granicy.
      2026: do 120 000 zł 12% − 3 600 zł; ponad: 10 800 zł + 32% nadwyżki
-     (liczbowo to samo co 12% od nadwyżki ponad 30 000 zł).
-     Projekt UD458 (2027): 12% do 130 000; 12 000 zł + 24% do 150 000;
-     16 800 zł + 32% ponad 150 000 zł. */
+     (liczbowo to samo co 12% od nadwyżki ponad 30 000 zł). */
   function getScaleBandTable() {
     const C = TAX_CONSTANTS;
     const bands = C.PIT_SCALE_BANDS;
@@ -817,9 +787,9 @@
   }
 
   /* Podstawa daniny: dochody ze skali / liniowe po odliczeniach; dochód
-     kwalifikowany IP BOX tylko, gdy stałe roku tak stanowią (projekt UD116:
-     SOLIDARITY_INCLUDES_IP_BOX). Obecnie IP BOX jest poza podstawą (art. 30h
-     ust. 2 – katalog zamknięty). */
+     kwalifikowany IP BOX, bez odliczeń, od 2027 r. (art. 30h ust. 2 pkt 4
+     i ust. 2a, Dz.U. 2026 poz. 1585: SOLIDARITY_INCLUDES_IP_BOX). Do 2026 r.
+     IP BOX jest poza podstawą (art. 30h ust. 2 – katalog zamknięty). */
   function getLevyBase(taxedIncome, ipBoxIncome) {
     return TAX_CONSTANTS.SOLIDARITY_INCLUDES_IP_BOX && ipBoxIncome > 0
       ? taxMath.round2(taxedIncome + ipBoxIncome)
@@ -1000,101 +970,11 @@
     );
   }
 
-  /* Projekt UD458: próg przychodu w roku (300 000 EUR × kurs z 1.10 roku
-     poprzedniego, art. 4 ust. 2 – bez zaokrąglenia), ponad który ryczałt
-     wynosi 17%. null – reguła nie obowiązuje (obowiązujące przepisy). */
-  function getRyczaltHighRateThreshold() {
+  /* Limit prawa do ryczałtu: przychód z roku poprzedniego do 2 mln EUR
+     × kurs NBP (art. 6 ust. 4 pkt 1 i art. 4 ust. 2 ustawy o ryczałcie). */
+  function getRyczaltRevenueLimit() {
     const C = TAX_CONSTANTS;
-    if (!C.RYCZALT_HIGH_RATE_THRESHOLD_EUR || !C.EUR_PLN_RATE || !C.RYCZALT_HIGH_RATE) {
-      return null;
-    }
-    return taxMath.round2(C.RYCZALT_HIGH_RATE_THRESHOLD_EUR * C.EUR_PLN_RATE);
-  }
-
-  /* Ryczałt stawki z nadwyżką opodatkowaną stawką 17% (projekt UD458).
-     excess – część przychodu tej stawki ponad próg roczny (przy wielu
-     stawkach przypisana proporcjonalnie – założenie). Części: przychód
-     w stawce właściwej (przy 8,5%/12,5% – najpierw ubywa część 12,5%)
-     i nadwyżka 17%; odliczenie dzielone proporcjonalnie do przychodu
-     części (założenie – projekt tego nie określa). */
-  function getRyczaltHighRateDetails(rateId, rateRevenue, deduction, excess, exempt = 0) {
-    const highRate = TAX_CONSTANTS.RYCZALT_HIGH_RATE;
-    const parts = [];
-    if (rateId === "ryczalt8_5_12_5") {
-      const threshold = TAX_CONSTANTS.RYCZALT_8_5_THRESHOLD;
-      const upper = Math.max(taxMath.round2(rateRevenue - threshold), 0);
-      const takeUpper = Math.min(excess, upper);
-      const takeLower = taxMath.round2(excess - takeUpper);
-      parts.push({
-        label: "8,5%",
-        rate: TAX_CONSTANTS.RYCZALT_RATE_8_5,
-        revenue: taxMath.round2(Math.min(Math.max(rateRevenue, 0), threshold) - takeLower),
-      });
-      parts.push({
-        label: "12,5%",
-        rate: TAX_CONSTANTS.RYCZALT_RATE_12_5,
-        revenue: taxMath.round2(upper - takeUpper),
-      });
-    } else {
-      parts.push({
-        label: RYCZALT_RATE_LABELS[rateId],
-        rate: getRyczaltRate(rateId),
-        revenue: taxMath.round2(rateRevenue - excess),
-      });
-    }
-    parts.push({ label: formatPercentPL(highRate), rate: highRate, revenue: excess, high: true });
-    // ulga 4+: przychód zwolniony od początku roku – pomniejsza najpierw
-    // części w stawce właściwej (nadwyżka ponad próg przypada na koniec roku)
-    let exemptLeft = exempt;
-    parts.forEach((part) => {
-      if (part.high || exemptLeft <= 0) return;
-      const take = Math.min(exemptLeft, part.revenue);
-      part.exempt = take;
-      part.revenue = taxMath.round2(part.revenue - take);
-      exemptLeft = taxMath.round2(exemptLeft - take);
-    });
-    const taxableRevenue =
-      exempt > 0 ? taxMath.round2(rateRevenue - exempt) : rateRevenue;
-    let assigned = 0;
-    parts.forEach((part, index) => {
-      part.deduction =
-        index === parts.length - 1
-          ? taxMath.round2(deduction - assigned)
-          : getRyczaltDeductionShare(deduction, part.revenue, taxableRevenue);
-      assigned = taxMath.round2(assigned + part.deduction);
-      part.base = Math.max(taxMath.round2(part.revenue - part.deduction), 0);
-      part.tax = taxMath.round2(part.base * part.rate);
-    });
-    return {
-      excess,
-      parts,
-      tax: taxMath.round2(parts.reduce((sum, part) => sum + part.tax, 0)),
-    };
-  }
-
-  /* Projekt UD458: prawo do ryczałtu w roku podatkowym tylko przy
-     przychodzie z roku poprzedniego ≤ 250 000 EUR × kurs (art. 4 ust. 2).
-     Działalność rozpoczęta w roku podatkowym – bez limitu (art. 6 ust. 4
-     pkt 2: „bez względu na wysokość przychodów”), także gdy wpisano
-     przychód z roku poprzedniego. Puste pole = przychód z formularza.
-     null – warunek nie jest sprawdzany (obowiązujące przepisy). */
-  function getRyczaltEligibility(inputs, schedule) {
-    const C = TAX_CONSTANTS;
-    if (!C.RYCZALT_ELIGIBILITY_LIMIT_EUR || !C.EUR_PLN_RATE) return null;
-    const limit = taxMath.round2(C.RYCZALT_ELIGIBILITY_LIMIT_EUR * C.EUR_PLN_RATE);
-    const typed = inputs.prevYearRevenue !== null && inputs.prevYearRevenue !== undefined;
-    const newBusiness = !!(schedule.startDate && !schedule.startsBeforeYear);
-    const prevRevenue = typed ? inputs.prevYearRevenue : inputs.revenue;
-    return {
-      limit,
-      limitEur: C.RYCZALT_ELIGIBILITY_LIMIT_EUR,
-      rate: C.EUR_PLN_RATE,
-      newBusiness,
-      typed,
-      prevRevenue,
-      assumed: !typed && !newBusiness,
-      eligible: newBusiness || prevRevenue <= limit,
-    };
+    return taxMath.round2(C.RYCZALT_ELIGIBILITY_LIMIT_EUR * C.EUR_PLN_RATE);
   }
 
   /* ==================================================
@@ -1661,7 +1541,7 @@
     const linearPit = calculateLinearPitOnly(linearBase);
     const scalePit = calculateScalePitOnly(scaleBase);
     // art. 30h ust. 2: podstawa daniny = dochody z art. 27 i 30c po odliczeniach
-    // (+ dochód IP BOX, gdy SOLIDARITY_INCLUDES_IP_BOX – projekt UD116)
+    // (+ dochód IP BOX, gdy SOLIDARITY_INCLUDES_IP_BOX – od 2027 r.)
     const levyBase = getLevyBase(
       taxMath.round2(linearBase + scaleBase),
       ipBoxIncome,
@@ -1823,42 +1703,17 @@
       ),
       taxableTotal,
     );
-    // Projekt UD458: nadwyżka przychodu ponad próg roczny (bez proporcji
-    // przy starcie w trakcie roku) – 17%; przy wielu stawkach nadwyżka
-    // dzielona proporcjonalnie do przychodu stawek (założenie)
-    const highThreshold = getRyczaltHighRateThreshold();
-    const highExcess =
-      highThreshold !== null
-        ? Math.max(taxMath.round2(revenueTotal - highThreshold), 0)
-        : 0;
-    const excessShares =
-      highExcess > 0
-        ? splitProportionally(
-            highExcess,
-            rateIds.map((rateId) => allocations[rateId] || 0),
-            revenueTotal,
-          )
-        : rateIds.map(() => 0);
     rateIds.forEach((rateId, index) => {
       const rateRevenue = allocations[rateId] || 0;
       const deduction = shares[index];
-      const excess = excessShares[index];
       const rateExempt = exemptShares[index];
-      let tax;
-      let high = null;
-      if (excess > 0 && getRyczaltRate(rateId) !== TAX_CONSTANTS.RYCZALT_HIGH_RATE) {
-        high = getRyczaltHighRateDetails(rateId, rateRevenue, deduction, excess, rateExempt);
-        tax = high.tax;
-      } else {
-        tax = calculateRyczaltRateTax(rateId, rateRevenue, deduction, rateExempt);
-        if (excess > 0) high = { excess, parts: null, tax };
-      }
+      const tax = calculateRyczaltRateTax(rateId, rateRevenue, deduction, rateExempt);
       rates[rateId] = { rateRevenue, deduction, tax };
       if (rateExempt > 0) {
         rates[rateId].exempt = rateExempt;
         // 8,5% / 12,5%: odczytanie alternatywne (niepewne) – próg 100 000 zł
         // liczony od przychodu opodatkowanego (po zwolnieniu 4+)
-        if (rateId === "ryczalt8_5_12_5" && !high) {
+        if (rateId === "ryczalt8_5_12_5") {
           rates[rateId].altTax = getRyczalt85125Details(
             taxMath.round2(rateRevenue - rateExempt),
             deduction,
@@ -1866,7 +1721,6 @@
           ).tax;
         }
       }
-      if (high) rates[rateId].high = high;
       ryczaltTax += tax;
     });
     ryczaltTax = taxMath.round2(ryczaltTax);
@@ -1880,8 +1734,6 @@
       method,
       revenueTotal,
       allocatedTotal,
-      highThreshold,
-      highExcess,
       socialFromRevenue,
       socialFromScale,
       socialNotFromScale,
@@ -2056,7 +1908,6 @@
       ctx,
       schedule,
       variants,
-      ryczaltEligibility: getRyczaltEligibility(inputs, schedule),
       jointBlocked: !!(inputs.jointTaxation && inputs.spouseLinRycz),
     };
   }
@@ -2640,30 +2491,11 @@
     };
   }
 
-  /* Pole „Przychód z roku poprzedniego” działa tylko w scenariuszu, który
-     ma limit prawa do ryczałtu (projekt UD458). */
-  function isPrevYearRevenueActive() {
-    return !!(
-      DOM.prevYearRevenueInput &&
-      TAX_CONSTANTS.RYCZALT_ELIGIBILITY_LIMIT_EUR &&
-      getActiveScenario()
-    );
-  }
-
-  /* Wpisany przychód z roku poprzedniego albo null (puste pole – przyjmujemy
-     przychód z formularza). */
-  function getPrevYearRevenue() {
-    if (!isPrevYearRevenueActive()) return null;
-    const checked = checkAmount(DOM.prevYearRevenueInput.value);
-    return checked.ok && !checked.empty ? checked.value : null;
-  }
-
   function gatherInputs() {
     const isMultipleRates = DOM.multipleRatesToggle.checked;
     const jointTaxation = isJointTaxationEnabled();
     const ipBoxEnabled = isIpBoxEnabled();
     return {
-      prevYearRevenue: getPrevYearRevenue(),
       revenue: amountOf(DOM.revenueInput.value),
       costs: amountOf(DOM.costsInput.value),
       otherIncome: amountOf(DOM.otherIncomeInput.value),
@@ -2685,23 +2517,13 @@
     };
   }
 
-  /* Pełne obliczenie na podstawie aktualnego formularza (bez DOM-u wyników).
-     W scenariuszu (projekt ustawy) liczymy też wynik wg obowiązujących
-     przepisów tego samego roku (lawComparison) – do oznaczenia „projekt”
-     ze zmianą kwoty przy każdym wyniku. */
+  /* Pełne obliczenie na podstawie aktualnego formularza (bez DOM-u wyników). */
   let lastComputed = null; // ostatni wynik – dla generatorów tekstu obliczeń
 
   function computeFromForm() {
     const inputs = gatherInputs();
-    const compute = () =>
-      computeVariants(inputs, taxMath.buildSocialSchedule(inputs.zus));
-    const result = compute();
-    const { year, scenario } = taxYears.active();
-    result.year = year;
-    result.scenario = scenario;
-    result.lawComparison = scenario
-      ? taxYears.withActive(year, null, compute)
-      : null;
+    const result = computeVariants(inputs, taxMath.buildSocialSchedule(inputs.zus));
+    result.year = getActiveYear();
     lastComputed = result;
     return result;
   }
@@ -2805,8 +2627,7 @@
     });
 
     updateRatesTotal(result);
-    markRyczaltAvailability(result);
-    renderEligibilityHint(result);
+    markJointAvailability(result);
     if (inputs.isMultipleRates) updateRemainingRevenue();
     renderZusStatus(result);
     updateRevenueTags(inputs.revenue, inputs.allocatedRevenues);
@@ -2815,13 +2636,6 @@
     rankAndSummarize(result);
     updateRyczaltPrompt(true);
     refreshBreakdownIfOpen();
-  }
-
-  /* Projekt UD458: ryczałt niedostępny (przychód z roku poprzedniego ponad
-     limit) – kwoty zostają jako orientacyjne, wiersze są wyszarzone
-     i poza rankingiem (data-unavailable na polach wyników). */
-  function isRyczaltUnavailable(result) {
-    return !!(result && result.ryczaltEligibility && !result.ryczaltEligibility.eligible);
   }
 
   /* Małżonek stosuje liniowy lub ryczałt: rozliczenie wspólne niedostępne
@@ -2833,7 +2647,7 @@
   const JOINT_UNAVAILABLE_REASON =
     "Rozliczenie wspólne pominięte — małżonek stosuje podatek liniowy lub ryczałt, więc wspólne rozliczenie jest niedostępne (art. 6 ust. 8 ustawy o PIT).";
 
-  function markRyczaltAvailability(result) {
+  function markJointAvailability(result) {
     const jointUnavailable = isJointUnavailable(result);
     JOINT_VARIANT_IDS.forEach((id) => {
       const row = getResultRow(id);
@@ -2843,31 +2657,6 @@
       if (jointUnavailable) element.dataset.unavailable = "true";
       else delete element.dataset.unavailable;
     });
-    const unavailable = isRyczaltUnavailable(result);
-    RYCZALT_VARIANT_IDS.forEach((id) => {
-      const row = getResultRow(id);
-      if (row) row.classList.toggle("is-unavailable", unavailable);
-      const element = document.getElementById(id);
-      if (!element) return;
-      if (unavailable) element.dataset.unavailable = "true";
-      else delete element.dataset.unavailable;
-    });
-    const total = document.getElementById("ratesTotal");
-    if (total) total.classList.toggle("is-unavailable", unavailable);
-    const totalValue = document.getElementById("ratesTotalValue");
-    if (totalValue) {
-      if (unavailable) totalValue.dataset.unavailable = "true";
-      else delete totalValue.dataset.unavailable;
-    }
-  }
-
-  function getRyczaltUnavailableReason(result) {
-    const elig = result.ryczaltEligibility;
-    return `Ryczałt pominięty — wg projektu UD458 niedostępny w ${result.year} r.: przychód z ${
-      result.year - 1
-    } r. ${formatPLN(elig.prevRevenue)}${elig.assumed ? " (przyjęty = przychód roczny)" : ""} przekracza limit ${formatPLN(
-      elig.limit,
-    )} (${formatWholePL(elig.limitEur)} € × ${formatFxPL(elig.rate)}).`;
   }
 
   /* Błędne dane: żadnych wyników ani rankingu – jasny komunikat w panelu
@@ -3041,7 +2830,7 @@
       return `Data rozpoczęcia po ${getActiveYear()} r. — brak składek w ${getActiveYear()} r.`;
     }
     if (schedule.employment) {
-      return "Umowa o pracę ≥ minimalnego: bez obowiązkowych składek społecznych z JDG przez cały rok — ulga na start i mały ZUS nie są stosowane (zdrowotna nadal należna).";
+      return "Umowa o pracę ≥ minimalnego: bez obowiązkowych składek społecznych z JDG przez cały rok — ulga na start i mały ZUS nie są stosowane (zdrowotna doliczona; wyjątek: etat za minimalne wynagrodzenie i mały ryczałt).";
     }
     if (!schedule.startDate) {
       const selected = getCheckedValue(DOM.zusPathRadios, "full");
@@ -3705,9 +3494,6 @@
           "Sam ryczałt od tej stawki — bez składki zdrowotnej, ZUS i PIT od innych dochodów; pełne obciążenie w wierszu „Łącznie” poniżej.";
       } else if (variants[id]) {
         text = getVariantDetailText(variants[id]);
-        if (variants[id].best.form === "ryczalt" && isRyczaltUnavailable(result)) {
-          text = `niedostępny wg projektu (poza rankingiem; kwota orientacyjna) · ${text}`;
-        }
         if (JOINT_VARIANT_IDS.includes(id) && isJointUnavailable(result)) {
           text = `niedostępny — małżonek na liniowym / ryczałcie (poza rankingiem; kwota orientacyjna) · ${text}`;
         }
@@ -3719,12 +3505,9 @@
     });
     const ratesDetail = document.getElementById("ratesTotalDetail");
     if (ratesDetail) {
-      let ratesText = variants.ratesTotal
+      const ratesText = variants.ratesTotal
         ? getVariantDetailText(variants.ratesTotal)
         : "";
-      if (ratesText && isRyczaltUnavailable(result)) {
-        ratesText = `niedostępny wg projektu (poza rankingiem; kwota orientacyjna) · ${ratesText}`;
-      }
       setText(ratesDetail, ratesText);
     }
   }
@@ -3891,18 +3674,9 @@
           "info-deduction-ryczalt",
         );
       }
-      if (best.highExcess > 0) {
-        add(
-          `Projekt UD458: ${formatPLN(best.highExcess)} przychodu ponad ${formatPLN(
-            best.highThreshold,
-          )} (${formatWholePL(TAX_CONSTANTS.RYCZALT_HIGH_RATE_THRESHOLD_EUR)}${NBSP}€) opodatkowane stawką ${formatPercentPL(
-            TAX_CONSTANTS.RYCZALT_HIGH_RATE,
-          )}; odliczenia${
-            id === "ratesTotal" ? " i nadwyżka" : ""
-          } dzielone proporcjonalnie do przychodu (założenie — projekt tego nie określa).`,
-          "info-reform-unconfirmed",
-        );
-      }
+      getRyczaltWarnings(id, evaluation, result).forEach((warning) =>
+        add(warning.text, warning.topic),
+      );
     }
     if (
       TAX_CONSTANTS.SOLIDARITY_INCLUDES_IP_BOX &&
@@ -3910,14 +3684,73 @@
       best.levy > 0
     ) {
       add(
-        `Projekt UD116: podstawa daniny obejmuje dochód kwalifikowany IP BOX (${formatPLN(
+        `Od 2027 r. podstawa daniny obejmuje dochód kwalifikowany IP BOX (${formatPLN(
           best.ipBoxIncome,
-        )}); straty z lat ubiegłych nie są modelowane.`,
+        )}).`,
         "info-levy",
       );
     }
     getFamilyNotes(evaluation).forEach((note) => notes.push(note));
     return notes;
+  }
+
+  /* Ostrzeżenia ryczałtu: reguły, których kalkulator nie liczy, bo formularz
+     nie pyta o potrzebne dane. text – pełny, short – wąski ekran. */
+  function getRyczaltWarnings(id, evaluation, result) {
+    const C = TAX_CONSTANTS;
+    const { best, ctx } = evaluation;
+    const { schedule, year } = result;
+    const warnings = [];
+    if (best.form !== "ryczalt" || !(best.revenueTotal > 0)) return warnings;
+    const limit = getRyczaltRevenueLimit();
+    const newBusiness = !!(schedule.startDate && !schedule.startsBeforeYear);
+    if (best.revenueTotal > limit && !newBusiness) {
+      warnings.push({
+        text: `Sprawdź prawo do ryczałtu: w ${year} r. przysługuje tylko, gdy przychód z działalności w ${
+          year - 1
+        } r. nie przekroczył ${formatPLN(limit)} (${formatWholePL(
+          C.RYCZALT_ELIGIBILITY_LIMIT_EUR,
+        )}${NBSP}€). Kalkulator tego nie sprawdza.`,
+        short: `Ryczałt tylko przy przychodzie z ${year - 1} r. do ${formatPLN(limit)}.`,
+        topic: "info-ryczalt-limit",
+      });
+    }
+    const exemptMonthly = taxMath.round2(
+      C.MIN_WAGE * C.HEALTH_EMPLOYEE_EXEMPT_REVENUE_SHARE,
+    );
+    if (
+      schedule.employment &&
+      best.health > 0 &&
+      best.revenueTotal <= taxMath.round2(exemptMonthly * ctx.healthMonths)
+    ) {
+      warnings.push({
+        text: `Składka zdrowotna może się nie należeć: jeśli podstawa składek z etatu nie przekracza minimalnego wynagrodzenia (${formatWholeZl(
+          C.MIN_WAGE,
+        )}), nie płacisz jej z działalności za miesiące z przychodem do ${formatPLN(
+          exemptMonthly,
+        )} (art. 82 ust. 9b u.ś.o.z.). Kalkulator doliczył ${formatPLN(best.health)}.`,
+        short: "Etat za minimalne wynagrodzenie: zdrowotna z działalności może się nie należeć.",
+        topic: "info-zus-employment",
+        mayLowerResult: true,
+      });
+    }
+    const mixedRate = best.rates.ryczalt8_5_12_5;
+    if (C.RYCZALT_RELATED_EXCESS_RATE && mixedRate && mixedRate.rateRevenue > 0) {
+      warnings.push({
+        text: `Przychody od podmiotu powiązanego: od ${year} r. ${formatPercentPL(
+          C.RYCZALT_RELATED_EXCESS_RATE,
+        )} zamiast ${formatPercentPL(C.RYCZALT_RATE_12_5)} ponad ${formatWholeZl(
+          C.RYCZALT_8_5_THRESHOLD,
+        )}, a najem własności intelektualnej (bez praw autorskich) ${formatPercentPL(
+          C.RYCZALT_RELATED_IP_RATE,
+        )} od całości. Kalkulator tego nie liczy.`,
+        short: `Od podmiotu powiązanego: ${formatPercentPL(C.RYCZALT_RELATED_EXCESS_RATE)} zamiast ${formatPercentPL(
+          C.RYCZALT_RATE_12_5,
+        )}.`,
+        topic: "info-ryczalt-related",
+      });
+    }
+    return warnings;
   }
 
   /* Założenia i interpretacje karty „Rodzina”, od których zależy wynik. */
@@ -3996,12 +3829,6 @@
         add(
           "Ulga podzielona optymalnie: część odlicza małżonek od swojego podatku (art. 27f ust. 4 — dowolna proporcja).",
           "info-child-share",
-        );
-      }
-      if (getActiveScenario() && TAX_CONSTANTS.PIT_SCALE_BANDS.length > 2) {
-        add(
-          "Projekt UD458: zmieniona skala (24% od 130 000 zł) zmienia podatek, od którego odlicza się ulgę na dzieci — a więc też jej odliczoną część i zwrot.",
-          "info-family-reform",
         );
       }
     }
@@ -4222,9 +4049,8 @@
   }
 
   /* ==================================================
-     Oznaczenia „prognoza” / „projekt” przy wyniku: które wartości
-     nieostateczne wpłynęły na wynik wariantu i o ile scenariusz projektu
-     zmienia wynik względem obowiązujących przepisów.
+     Oznaczenia „prognoza” / „niedostępny” przy wyniku: które wartości
+     nieostateczne wpłynęły na wynik wariantu.
   ================================================== */
   /* Prognozy wspólne dla wszystkich wariantów (składki ZUS: podstawa
      pełnego ZUS, FP/FS, wypadkowa) – pokazywane raz: w banerze, na karcie
@@ -4260,30 +4086,11 @@
     return keys;
   }
 
-  /* Kurs EUR wpływa na wynik tylko w pobliżu limitów projektu UD458:
-     przychód z roku poprzedniego w granicach ±5% limitu prawa do ryczałtu,
-     nadwyżka ponad próg 17% albo przychód ≥ 95% tego progu. */
-  const EUR_SENSITIVITY = 0.05;
-  function isEurRateRelevant(best, elig) {
-    if (
-      elig &&
-      !elig.newBusiness &&
-      Math.abs(elig.prevRevenue - elig.limit) <= EUR_SENSITIVITY * elig.limit
-    ) {
-      return true;
-    }
-    if (best.highExcess > 0) return true;
-    return !!(
-      best.highThreshold &&
-      best.revenueTotal >= (1 - EUR_SENSITIVITY) * best.highThreshold
-    );
-  }
-
   /* Klucze stałych o statusie innym niż „final”, które różnicują wynik
      wariantu (oznaczenie „prognoza” przy wierszu): przeciętne wynagrodzenie
      z IV kw. (ryczałt), limit odliczenia zdrowotnej (liniowy, gdy
-     osiągnięty), kurs EUR (tylko gdy wynik od niego zależy). */
-  function getForecastDependencies(evaluation, result) {
+     osiągnięty). */
+  function getForecastDependencies(evaluation) {
     const meta = getActiveMeta();
     const keys = [];
     const add = (key) => {
@@ -4299,25 +4106,7 @@
     ) {
       add("LINEAR_HEALTH_DEDUCTION_LIMIT");
     }
-    if (
-      best.form === "ryczalt" &&
-      isEurRateRelevant(best, result.ryczaltEligibility)
-    ) {
-      add("EUR_PLN_RATE");
-    }
     return keys;
-  }
-
-  /* Zmiana wyniku w scenariuszu względem obowiązujących przepisów. */
-  function getDraftChange(id, result) {
-    if (!result.lawComparison) return null;
-    const current = result.variants[id];
-    const law = result.lawComparison.variants[id];
-    if (!current || !law) return null;
-    return {
-      lawTotal: law.total,
-      delta: taxMath.round2(current.total - law.total),
-    };
   }
 
   function formatForecastItem(key) {
@@ -4328,43 +4117,19 @@
     }${meta.finalBy ? ` (ostateczna: ${meta.finalBy})` : ""}`;
   }
 
-  /* Stan oznaczeń wiersza: { forecast: [klucze], draft, unavailable }. */
+  /* Stan oznaczeń wiersza: { forecast: [klucze], unavailable }. */
   function getRowStatus(id, evaluation, result) {
     if (!evaluation) return null;
-    const forecast = getForecastDependencies(evaluation, result);
-    const change = getDraftChange(id, result);
-    const jointUnavailable =
-      JOINT_VARIANT_IDS.includes(id) && isJointUnavailable(result);
+    const forecast = getForecastDependencies(evaluation);
     const unavailable =
-      (evaluation.best.form === "ryczalt" && isRyczaltUnavailable(result)) ||
-      jointUnavailable;
-    // wariant niedostępny wg projektu nie ma „zmiany” – pokazujemy kwotę
-    // wg obowiązujących przepisów
-    const draft =
-      !unavailable && change && Math.abs(change.delta) > 0.004 ? change : null;
-    if (!forecast.length && !draft && !unavailable) return null;
-    return {
-      forecast,
-      draft,
-      unavailable,
-      ...(jointUnavailable ? { unavailableKind: "joint" } : {}),
-      ...(unavailable && change ? { lawTotal: change.lawTotal } : {}),
-    };
-  }
-
-  /* „Projekt UD458 + UD116” (z nazwy scenariusza, bez powtórzenia słowa
-     „Projekt”). */
-  function getScenarioShortLabel() {
-    const scenario = getActiveScenario();
-    if (!scenario) return "";
-    const match = /\(([^)]+)\)/.exec(scenario.label);
-    return match ? `Projekt ${match[1]}` : scenario.label;
+      JOINT_VARIANT_IDS.includes(id) && isJointUnavailable(result);
+    if (!forecast.length && !unavailable) return null;
+    return { forecast, unavailable };
   }
 
   function getRowStatusLabel(status) {
     const parts = [];
     if (status.forecast.length) parts.push("prognoza");
-    if (status.draft) parts.push("projekt");
     if (status.unavailable) parts.push("niedostępny");
     return parts.join(" · ");
   }
@@ -4374,15 +4139,7 @@
     if (!status) return "";
     const parts = [];
     if (status.unavailable) {
-      parts.push(
-        status.unavailableKind === "joint"
-          ? "niedostępny (art. 6 ust. 8)"
-          : `niedostępny wg projektu${
-              status.lawTotal !== undefined
-                ? `; wg obowiązujących przepisów: ${formatPLN(status.lawTotal)}`
-                : ""
-            }`,
-      );
+      parts.push("niedostępny (art. 6 ust. 8)");
     }
     if (status.forecast.length) {
       parts.push(
@@ -4392,11 +4149,6 @@
             return info.short || info.label;
           })
           .join(", ")}`,
-      );
-    }
-    if (status.draft) {
-      parts.push(
-        `projekt: ${formatSignedAmountPL(status.draft.delta)} zł wobec obowiązujących przepisów`,
       );
     }
     return parts.join("; ");
@@ -4432,7 +4184,7 @@
     return tip;
   }
 
-  function renderRowStatus(container, id, status, result) {
+  function renderRowStatus(container, id, status) {
     if (!container) return;
     const tip = ensureRowStatus(container, id);
     const button = tip.querySelector(".row-status-btn");
@@ -4450,11 +4202,7 @@
       button.removeAttribute("aria-label");
       return;
     }
-    tip.dataset.kind = status.unavailable
-      ? "unavailable"
-      : status.draft
-        ? "draft"
-        : "forecast";
+    tip.dataset.kind = status.unavailable ? "unavailable" : "forecast";
     const label = getRowStatusLabel(status);
     button.textContent = label;
     button.setAttribute(
@@ -4487,30 +4235,7 @@
     };
     if (status.unavailable) {
       const list = heading("Wariant niedostępny:");
-      if (status.unavailableKind === "joint") {
-        addItem(list, `${JOINT_UNAVAILABLE_REASON} Kwota orientacyjna.`, "info-family-spouse");
-      } else {
-        addItem(
-          list,
-          `${getRyczaltUnavailableReason(result)} Kwota orientacyjna.${
-            status.lawTotal !== undefined
-              ? ` Wg obowiązujących przepisów ${result.year} r.: ${formatPLN(status.lawTotal)}.`
-              : ""
-          }`,
-          "info-reform-ryczalt",
-        );
-      }
-    }
-    if (status.draft) {
-      addItem(
-        heading("Scenariusz projektu:"),
-        `${getScenarioShortLabel()}: ${formatSignedAmountPL(
-          status.draft.delta,
-        )}${NBSP}zł wobec obowiązujących przepisów (${formatPLN(
-          status.draft.lawTotal,
-        )}).`,
-        "info-reform",
-      );
+      addItem(list, `${JOINT_UNAVAILABLE_REASON} Kwota orientacyjna.`, "info-family-spouse");
     }
     if (status.forecast.length) {
       const list = heading("Wartości prognozowane (wynik od nich zależy):");
@@ -4730,10 +4455,7 @@
     }
     const rateIds = getCheckedRateIds();
     let allocation = null;
-    if (rateIds.length && isRyczaltUnavailable(result)) {
-      // projekt UD458: przychód z roku poprzedniego ponad limit
-      excluded.push({ id: "ryczalt", reason: getRyczaltUnavailableReason(result) });
-    } else if (inputs.isMultipleRates) {
+    if (inputs.isMultipleRates) {
       if (rateIds.length && variants.ratesTotal) {
         allocation = getAllocationStatus(inputs.revenue);
         if (allocation.state === "complete") {
@@ -4806,14 +4528,12 @@
         index: COMPARISON_VARIANT_IDS.length,
       });
     } else {
-      const unavailable = isRyczaltUnavailable(result);
       rateIds.forEach((id) => {
         const row = getResultRow(id);
         if (row && variants[id]) {
           units.push({
             rows: [row],
-            // niedostępny ryczałt (projekt UD458) – na końcu listy
-            value: unavailable ? Infinity : variants[id].total,
+            value: variants[id].total,
             index: COMPARISON_VARIANT_IDS.indexOf(id),
           });
         }
@@ -4938,13 +4658,11 @@
     updateMobileJump(best);
   }
 
-  /* Karta najlepszego wyniku: scenariusz projektu i wartości prognozowane. */
+  /* Karta najlepszego wyniku: wartości prognozowane i ostrzeżenia ryczałtu. */
   function appendYearNotes(bestEntry, result) {
     const evaluation = result.variants[bestEntry.id];
     const status = getRowStatus(bestEntry.id, evaluation, result);
-    const scenario = getActiveScenario();
     DOM.bestCard.dataset.forecast = status && status.forecast.length ? "true" : "";
-    DOM.bestCard.dataset.scenario = scenario ? scenario.id : "";
     // notka w dwóch długościach: pełna i skrócona (wąski ekran – CSS)
     const addNote = (className, long, short) => {
       const note = document.createElement("span");
@@ -4958,27 +4676,26 @@
       note.append(longText, shortText);
       DOM.bestCardSavings.appendChild(note);
     };
-    if (scenario) {
-      const change = getDraftChange(bestEntry.id, result);
-      const changeText = change
-        ? Math.abs(change.delta) > 0.004
-          ? ` (zmiana ${formatSignedAmountPL(change.delta)}${NBSP}zł)`
-          : " (bez zmian)"
-        : "";
-      addNote(
-        "best-card-note--draft",
-        `Scenariusz: ${scenario.label} — projekt nieuchwalony (stan na ${
-          scenario.statusDate
-        }).${
-          change
-            ? ` Wg obowiązujących przepisów ten wariant: ${formatPLN(change.lawTotal)}${changeText}.`
-            : ""
-        }`,
-        `${getScenarioShortLabel()} (nieuchwalony)${
-          change ? `: wg przepisów ${formatPLN(change.lawTotal)}${changeText}` : ""
-        }.`,
-      );
+    const warnings = getRyczaltWarnings(bestEntry.id, evaluation, result);
+    if (evaluation.best.form !== "ryczalt") {
+      // zwolnienie ze zdrowotnej obniżyłoby ryczałt, więc mogłoby zmienić
+      // najlepszy wariant – ostrzegamy także, gdy ryczałt nie wygrywa
+      const rateIds = getCheckedRateIds();
+      const ids = result.inputs.isMultipleRates && rateIds.length ? ["ratesTotal"] : rateIds;
+      const exemption = ids
+        .filter((id) => result.variants[id])
+        .flatMap((id) => getRyczaltWarnings(id, result.variants[id], result))
+        .find((warning) => warning.mayLowerResult);
+      if (exemption) {
+        warnings.push({
+          text: `Ryczałt może wyjść taniej. ${exemption.text}`,
+          short: `Ryczałt może wyjść taniej. ${exemption.short}`,
+        });
+      }
     }
+    warnings.forEach((warning) =>
+      addNote("best-card-note--warn", warning.text, warning.short),
+    );
     if (status && status.forecast.length) {
       const names = status.forecast
         .map((key) => {
@@ -5178,7 +4895,6 @@
     DOM.revenueInput.value = "";
     DOM.costsInput.value = "";
     DOM.otherIncomeInput.value = "";
-    if (DOM.prevYearRevenueInput) DOM.prevYearRevenueInput.value = "";
 
     DOM.zusEnabled.checked = true;
     setRevealed(DOM.zusReveal, true);
@@ -5752,7 +5468,7 @@
 
   const SEPARATOR_LINE = "=".repeat(50);
 
-  /* Dopisek „ (prognoza)” / „ (projekt)” przy wartości nieostatecznej
+  /* Dopisek „ (prognoza)” przy wartości nieostatecznej
      w tekście obliczeń; dla wartości ostatecznej – pusty. */
   function getForecastMark(key) {
     const meta = getActiveMeta()[key];
@@ -5772,9 +5488,7 @@
     const band = d.band;
     const firstThreshold = d.table.length > 1 ? d.table[1].from : null;
     let text;
-    const article = `Art. 27 ust. 1${
-      getForecastMark("PIT_SCALE_BANDS") ? " (projekt UD458)" : ""
-    }`;
+    const article = "Art. 27 ust. 1";
     if (d.upToThreshold) {
       text = `${indent}${article} (podstawa ${
         firstThreshold !== null ? `do ${formatNumberPL(firstThreshold)}` : "w całości"
@@ -5829,7 +5543,7 @@
     return option.ipBoxIncome > 0
       ? ` + dochód kwalifikowany IP BOX ${formatNumberPL(
           option.ipBoxIncome,
-        )} (projekt UD116)`
+        )} (art. 30h ust. 2 pkt 4)`
       : ", dochód IP BOX 0,00 zł";
   }
 
@@ -5837,9 +5551,7 @@
     const rate = TAX_CONSTANTS.SOLIDARITY_RATE;
     return `${indent}Danina solidarnościowa ${formatPercentPL(
       rate,
-    )} (art. 30h ustawy o PIT${
-      getForecastMark("SOLIDARITY_RATE") ? ", stawka z projektu UD458" : ""
-    }; ${baseDescription}; nadwyżka ponad ${formatNumberPL(
+    )} (art. 30h ustawy o PIT; ${baseDescription}; nadwyżka ponad ${formatNumberPL(
       levyDetails.threshold,
     )}): ${formatNumberPL(levyDetails.aboveThreshold)} × ${formatPercentPL(
       rate,
@@ -6942,55 +6654,7 @@
     return text;
   }
 
-  /* Projekt UD458: ryczałt stawki z nadwyżką ponad próg roczny (17%). */
-  function getRyczaltHighRateLines(rateId, rate, indent) {
-    const C = TAX_CONSTANTS;
-    const high = rate.high;
-    const threshold = getRyczaltHighRateThreshold();
-    let text = `${indent}Projekt UD458: przychód ponad ${formatWholePL(
-      C.RYCZALT_HIGH_RATE_THRESHOLD_EUR,
-    )} € w roku (${formatWholePL(C.RYCZALT_HIGH_RATE_THRESHOLD_EUR)} € × ${formatFxPL(
-      C.EUR_PLN_RATE,
-    )} = ${formatNumberPL(threshold)}) — stawka ${formatPercentPL(
-      C.RYCZALT_HIGH_RATE,
-    )} od nadwyżki\n`;
-    text += `${indent}  Nadwyżka przychodu przypisana tej stawce: ${formatNumberPL(
-      high.excess,
-    )}\n`;
-    if (!high.parts) {
-      text += `${indent}  (stawka ${RYCZALT_RATE_LABELS[rateId]} = ${formatPercentPL(
-        C.RYCZALT_HIGH_RATE,
-      )} — nadwyżka nie zmienia podatku)\n`;
-      return text;
-    }
-    text += `${indent}  Odliczenia dzielone proporcjonalnie do przychodu części (założenie — projekt tego nie określa):\n`;
-    high.parts.forEach((part, index) => {
-      text +=
-        index === high.parts.length - 1
-          ? `${indent}    - na część ${part.label}: ${formatNumberPL(rate.deduction)} − pozostałe części = ${formatNumberPL(
-              part.deduction,
-            )}\n`
-          : `${indent}    - na część ${part.label}: ${formatNumberPL(rate.deduction)} × ${formatNumberPL(
-              part.revenue,
-            )} / ${formatNumberPL(rate.rateRevenue)} = ${formatNumberPL(part.deduction)}\n`;
-    });
-    high.parts.forEach((part) => {
-      text += `${indent}  Część ${part.label}${part.high ? " (nadwyżka)" : ""}${
-        part.exempt > 0 ? ` (po zwolnieniu 4+ ${formatNumberPL(part.exempt)})` : ""
-      }: (${formatNumberPL(
-        part.revenue,
-      )} − ${formatNumberPL(part.deduction)}) × ${formatPercentPL(part.rate)} = ${formatNumberPL(
-        part.tax,
-      )}\n`;
-    });
-    text += `${indent}Suma ryczałtu: ${high.parts
-      .map((part) => formatNumberPL(part.tax))
-      .join(" + ")} = ${formatNumberPL(rate.tax)}\n`;
-    return text;
-  }
-
   function getRyczaltRateLines(rateId, rate, indent) {
-    if (rate.high) return getRyczaltHighRateLines(rateId, rate, indent);
     const label = RYCZALT_RATE_LABELS[rateId];
     // ulga 4+: przychód opodatkowany = przychód − przychód zwolniony
     const exempt = rate.exempt || 0;
@@ -7171,37 +6835,11 @@
     }${formatNumberPL(best.taxes)}\n`;
   }
 
-  /* Warunek prawa do ryczałtu (projekt UD458) ma znaczenie tylko przy
-     przychodzie > 0 i zaznaczonej stawce ryczałtu. */
-  function isEligibilityRelevant(result) {
-    return !!(
-      result &&
-      result.ryczaltEligibility &&
-      result.inputs.revenue > 0 &&
-      getCheckedRateIds().length > 0
-    );
-  }
-
-  /* Projekt UD458: prawo do ryczałtu (limit przychodu z roku poprzedniego). */
-  function getRyczaltEligibilityText(result) {
-    const elig = result && result.ryczaltEligibility;
-    if (!elig || !isEligibilityRelevant(result)) return "";
-    const Y = result.year;
-    const limit = `${formatWholePL(elig.limitEur)} € × ${formatFxPL(
-      elig.rate,
-    )} = ${formatNumberPL(elig.limit)}`;
-    if (elig.newBusiness) {
-      return `Prawo do ryczałtu (projekt UD458): działalność rozpoczęta w ${Y} r. — limit ${limit} nie dotyczy (art. 6 ust. 4 pkt 2 ustawy o ryczałcie)\n`;
-    }
-    return `Prawo do ryczałtu (projekt UD458): przychód z ${Y - 1} r. ${formatNumberPL(
-      elig.prevRevenue,
-    )}${elig.assumed ? " (przyjęty = przychód roczny)" : ""} ${
-      elig.eligible ? "≤" : ">"
-    } limit ${limit} → ${
-      elig.eligible
-        ? "spełnione"
-        : "NIEDOSTĘPNY — kwota poniżej orientacyjna, wariant pominięty w rankingu"
-    }\n`;
+  /* Ostrzeżenia ryczałtu w tekście obliczeń (te same co przy wyniku). */
+  function getRyczaltWarningLines(id, evaluation) {
+    return getRyczaltWarnings(id, evaluation, lastComputed)
+      .map((warning) => `UWAGA: ${warning.text}\n`)
+      .join("");
   }
 
   function getRyczaltSingleVariantText(rateId, evaluation) {
@@ -7209,7 +6847,7 @@
     const label = RYCZALT_RATE_LABELS[rateId];
     const rate = best.rates[rateId];
     let text = `\n--- RYCZAŁT ${label.toUpperCase()} ---\n\n`;
-    text += getRyczaltEligibilityText(lastComputed);
+    text += getRyczaltWarningLines(rateId, evaluation);
     text += `Przychód: ${formatNumberPL(best.revenueTotal)}\n`;
     if (ctx.otherIncome > 0) {
       text += `Inne dochody opodatkowane skalą: ${formatNumberPL(ctx.otherIncome)}\n`;
@@ -7236,7 +6874,7 @@
   function getRyczaltMultiVariantText(evaluation, visibleRateIds) {
     const { ctx, best } = evaluation;
     let text = `\n--- RYCZAŁT (WIELE STAWEK) ---\n\n`;
-    text += getRyczaltEligibilityText(lastComputed);
+    text += getRyczaltWarningLines("ratesTotal", evaluation);
     text += `Przychód z działalności: ${formatNumberPL(best.revenueTotal)}\n`;
     text += `Suma przychodów przypisanych stawkom: ${formatNumberPL(
       best.allocatedTotal,
@@ -7260,13 +6898,6 @@
     }:\n`;
     text += getRyczaltDeductionLines(evaluation, "  ");
     text += `  Odliczenia dzielone między stawki proporcjonalnie do przychodu (art. 11 ust. 3 ustawy o ryczałcie).\n`;
-    if (best.highExcess > 0) {
-      text += `  Nadwyżka przychodu ponad ${formatNumberPL(
-        best.highThreshold,
-      )} (projekt UD458): ${formatNumberPL(
-        best.highExcess,
-      )} — przypisana stawkom proporcjonalnie do przychodu (założenie; projekt: „zgodnie z kolejnością przychodów”).\n`;
-    }
     visibleRateIds.forEach((rateId) => {
       const rate = best.rates[rateId];
       if (!rate) return;
@@ -7365,13 +6996,6 @@
       text += `Ryczałt — porównywane stawki: ${rateIds
         .map((id) => RYCZALT_RATE_LABELS[id])
         .join(", ")}\n`;
-    }
-    if (isEligibilityRelevant(result)) {
-      text += `Przychód z ${result.year - 1} r. (limit prawa do ryczałtu, projekt UD458): ${
-        inputs.prevYearRevenue !== null
-          ? formatNumberPL(inputs.prevYearRevenue)
-          : "nie podano — przyjęto przychód roczny"
-      }\n`;
     }
     text += `Składki społeczne ZUS: ${
       zus.enabled ? "uwzględniane" : "nieuwzględniane"
@@ -7493,22 +7117,16 @@
   }
 
   /* Sekcja „Wartości prognozowane”: wszystkie nieostateczne stałe roku
-     (z projektu – w scenariuszu) i warianty rankingu, które od nich zależą. */
+     i warianty rankingu, które od nich zależą. */
   function getForecastSectionText(result) {
     const items = getNonFinalConstants();
     if (!items.length) return "";
     const ranking = buildRanking(result);
-    let text = `\n${SEPARATOR_LINE}\n=== WARTOŚCI PROGNOZOWANE I PROJEKTOWANE ===\n${SEPARATOR_LINE}\n\n`;
+    let text = `\n${SEPARATOR_LINE}\n=== WARTOŚCI PROGNOZOWANE ===\n${SEPARATOR_LINE}\n\n`;
     text += `Część wartości roku ${result.year} nie jest ostateczna. Wyniki zależne od nich\n`;
-    text += `są oznaczone w rankingu [prognoza] / [projekt]; prognozy składek ZUS\n`;
+    text += `są oznaczone w rankingu [prognoza]; prognozy składek ZUS\n`;
     text += `dotyczą wszystkich wariantów (nie są powtarzane przy każdym wyniku).\n\n`;
     const zusKeys = getZusForecastKeys(result.schedule, result.ctx.zusEnabled);
-    const changedByDraft = ranking.entries
-      .filter((entry) => {
-        const change = getDraftChange(entry.id, result);
-        return change && Math.abs(change.delta) > 0.004;
-      })
-      .map((entry) => entry.label);
     items.forEach((item) => {
       const dependent = ranking.entries
         .filter((entry) => {
@@ -7519,88 +7137,14 @@
       text += `- ${item.label}: ${item.value} — ${TAX_STATUS_LABELS[item.status]}\n`;
       text += `  źródło: ${item.source}\n`;
       if (item.finalBy) text += `  ostateczna: ${item.finalBy}\n`;
-      if (item.status === "forecast") {
-        text += `  zależne wyniki: ${
-          zusKeys.includes(item.key)
-            ? "wszystkie warianty (składki ZUS)"
-            : dependent.length
-              ? dependent.join(", ")
-              : "brak"
-        }\n`;
-      } else if (item.status === "draft") {
-        text += `  zmienione wyniki (cały scenariusz): ${
-          changedByDraft.length ? changedByDraft.join(", ") : "brak"
-        }\n`;
-      }
+      text += `  zależne wyniki: ${
+        zusKeys.includes(item.key)
+          ? "wszystkie warianty (składki ZUS)"
+          : dependent.length
+            ? dependent.join(", ")
+            : "brak"
+      }\n`;
     });
-    return text;
-  }
-
-  /* Sekcja scenariusza projektu: status, zmiany, założenia, porównanie
-     z obowiązującymi przepisami. */
-  function getScenarioSectionText(result) {
-    const scenario = getActiveScenario();
-    if (!scenario || !result.lawComparison) return "";
-    let text = `\n${SEPARATOR_LINE}\n=== SCENARIUSZ: ${scenario.label.toUpperCase()} ===\n${SEPARATOR_LINE}\n\n`;
-    text += `PROJEKT — nieuchwalony; stan na ${scenario.statusDate}.\n${scenario.status}\n\n`;
-    text += `Zmiany względem obowiązujących przepisów ${result.year} r.:\n`;
-    getScaleBandTable().forEach((band) => {
-      text +=
-        band.index === 0
-          ? `- skala: do ${formatNumberPL(band.to)} — ${formatPercentPL(
-              band.rate,
-            )} − ${formatNumberPL(TAX_CONSTANTS.TAX_DECREASING_AMOUNT)}\n`
-          : `  ponad ${formatNumberPL(band.from)}${
-              band.to !== null ? ` do ${formatNumberPL(band.to)}` : ""
-            } — ${formatNumberPL(band.baseTax)} + ${formatPercentPL(band.rate)} nadwyżki\n`;
-    });
-    text += `- danina solidarnościowa ${formatPercentPL(
-      TAX_CONSTANTS.SOLIDARITY_RATE,
-    )}${
-      TAX_CONSTANTS.SOLIDARITY_INCLUDES_IP_BOX
-        ? "; podstawa obejmuje dochód kwalifikowany IP BOX (UD116)"
-        : ""
-    }\n`;
-    const threshold = getRyczaltHighRateThreshold();
-    if (threshold !== null) {
-      text += `- ryczałt: ${formatPercentPL(
-        TAX_CONSTANTS.RYCZALT_HIGH_RATE,
-      )} od przychodu ponad ${formatWholePL(
-        TAX_CONSTANTS.RYCZALT_HIGH_RATE_THRESHOLD_EUR,
-      )} € w roku = ${formatNumberPL(threshold)} (próg roczny, bez proporcji)\n`;
-    }
-    if (isEligibilityRelevant(result)) {
-      text += `- ${getRyczaltEligibilityText(result).trim()}\n`;
-    }
-    text += `\nZałożenia (elementy niepotwierdzone — brak tekstu projektu):\n`;
-    scenario.unconfirmed.forEach((item, index) => {
-      text += `  ${index + 1}) ${item}\n`;
-    });
-    text += `\nPorównanie z obowiązującymi przepisami (te same dane, kwoty na ${result.year} r.):\n`;
-    const ids = [...COMPARISON_VARIANT_IDS, "ratesTotal"].filter((id) => {
-      if (!result.variants[id]) return false;
-      if (RYCZALT_VARIANT_IDS.includes(id)) {
-        return !result.inputs.isMultipleRates && getCheckedRateIds().includes(id);
-      }
-      if (id === "ratesTotal") return getCheckedRateIds().length > 0;
-      return true;
-    });
-    ids.forEach((id) => {
-      const change = getDraftChange(id, result);
-      if (!change) return;
-      const unavailable =
-        result.variants[id].best.form === "ryczalt" && isRyczaltUnavailable(result);
-      text += unavailable
-        ? `  ${VARIANT_LABELS[id] || id}: niedostępny wg projektu (kwota orientacyjna ${formatPLN(
-            result.variants[id].total,
-          )}); obowiązujące przepisy: ${formatPLN(change.lawTotal)}\n`
-        : `  ${VARIANT_LABELS[id] || id}: ${formatPLN(
-            result.variants[id].total,
-          )} (obowiązujące: ${formatPLN(change.lawTotal)}; zmiana ${formatSignedAmountPL(
-            change.delta,
-          )} zł)\n`;
-    });
-    text += `Źródła: ${scenario.sources.join(" ; ")}\n`;
     return text;
   }
 
@@ -7619,10 +7163,6 @@
       text += `Założenia ostrożne: zdrowotna liniowca i nieodliczone 50% zdrowotnej\n`;
       text += `ryczałtowca poza limitem zwrotu; samotny rodzic na liniowym /\n`;
       text += `ryczałcie — limit 56 000 zł przy jednym dziecku.\n`;
-      if (getActiveScenario() && TAX_CONSTANTS.PIT_SCALE_BANDS.length > 2) {
-        text += `Projekt UD458: zmieniona skala zmienia podatek, od którego\n`;
-        text += `odlicza się ulgę na dzieci (a więc i zwrot); kwoty ulgi bez zmian.\n`;
-      }
     }
     if (family && family.fourPlus) {
       text += `Ulga dla rodzin 4+ (art. 21 ust. 1 pkt 153): zwolniony przychód\n`;
@@ -7658,18 +7198,13 @@
     const visibleRateIds = getCheckedRateIds();
 
     const Y = result.year;
-    const scenario = getActiveScenario();
     let text = `KALKULATOR PODATKOWY ${Y} — obliczenia dla JDG\n`;
     text += `Data sporządzenia: ${formatDateTimePL(new Date())}\n`;
     text += `Stan prawny na ${getLegalStatusDate()} (rok podatkowy ${Y})\n`;
-    if (scenario) {
-      text += `Scenariusz: ${scenario.label} — PROJEKT, nieuchwalony (stan na ${scenario.statusDate}); nie jest to obowiązujące prawo\n`;
-    }
     text += `\n`;
     text += getInputsSectionText(result);
     text += getRankingSectionText(result);
     text += getForecastSectionText(result);
-    text += getScenarioSectionText(result);
 
     text += `\n${SEPARATOR_LINE}\n=== ZAKRES I ZAŁOŻENIA ===\n${SEPARATOR_LINE}\n\n`;
     text += `Kwoty obejmują PIT (skala / liniowy / ryczałt, z daniną\n`;
@@ -7683,7 +7218,7 @@
     text += `różnice względem zeznania rzędu 1 zł (uproszczenie).\n`;
     if (ipBoxOn && TAX_CONSTANTS.SOLIDARITY_INCLUDES_IP_BOX) {
       text += `IP BOX: dochód kwalifikowany (5%, art. 30ca) wchodzi do podstawy\n`;
-      text += `daniny — projekt UD116 (obecnie art. 30h ust. 2 go nie obejmuje).\n`;
+      text += `daniny solidarnościowej od 2027 r. (art. 30h ust. 2 pkt 4 ustawy o PIT).\n`;
     } else if (ipBoxOn) {
       text += `IP BOX: dochód kwalifikowany (5%, art. 30ca) nie wchodzi do podstawy\n`;
       text += `daniny (art. 30h ust. 2 – zamknięty katalog; art. 30c ust. 6).\n`;
@@ -7813,9 +7348,7 @@
 
     text += `\n${SEPARATOR_LINE}\n`;
     text += `Obliczenia wykonane kalkulatorem podatkowym ${Y}\n`;
-    text += `Stan prawny na ${getLegalStatusDate()} (rok podatkowy ${Y})${
-      scenario ? ` — scenariusz: ${scenario.label} (projekt)` : ""
-    }\n`;
+    text += `Stan prawny na ${getLegalStatusDate()} (rok podatkowy ${Y})\n`;
 
     return text;
   }
@@ -8174,7 +7707,7 @@
     }
   }
 
-  const STATUS_ORDER = { final: 0, forecast: 1, draft: 2 };
+  const STATUS_ORDER = { final: 0, forecast: 1 };
 
   /* Najsłabszy status spośród stałych (wartość pochodna). */
   function getWorstStatus(keys, meta = getActiveMeta()) {
@@ -8184,7 +7717,7 @@
     }, "final");
   }
 
-  /* Stałe aktywnego roku, które nie są ostateczne (prognozy i projekty). */
+  /* Stałe aktywnego roku, które nie są ostateczne (prognozy). */
   function getNonFinalConstants() {
     const meta = getActiveMeta();
     return Object.keys(TAX_CONSTANT_LABELS)
@@ -8280,7 +7813,7 @@
     Object.keys(TAX_CONSTANT_LABELS).forEach((key) => {
       const info = TAX_CONSTANT_LABELS[key];
       if (info.hidden) return;
-      // reguły projektu (null w obowiązujących przepisach) – tylko w scenariuszu
+      // null – reguła nie obowiązuje w tym roku
       if (C[key] === null) return;
       const m = meta[key] || { status: "final", source: "" };
       groups[info.group].push({
@@ -8379,8 +7912,6 @@
     const C = TAX_CONSTANTS;
     const Y = getActiveYear();
     const yearInfo = TAX_YEAR_INFO[Y] || {};
-    const scenario = getActiveScenario();
-    const availableScenarios = taxYears.scenariosFor(Y);
     const nonFinal = getNonFinalConstants();
     const legalStatusDate = getLegalStatusDate();
 
@@ -8388,9 +7919,7 @@
 
     const intro = document.createElement("p");
     intro.className = "info-modal-intro";
-    intro.textContent = `Poniżej znajdziesz zakres wyniku, zasady i uproszczenia oraz wszystkie stałe podatkowe i składkowe, które kalkulator bierze pod uwagę dla roku ${Y}${
-      scenario ? ` (scenariusz: ${scenario.label})` : ""
-    } — każda ze statusem (ostateczna / prognoza / projekt), źródłem i terminem, w którym stanie się ostateczna.`;
+    intro.textContent = `Poniżej znajdziesz zakres wyniku, zasady i uproszczenia oraz wszystkie stałe podatkowe i składkowe, które kalkulator bierze pod uwagę dla roku ${Y} — każda ze statusem (ostateczna / prognoza), źródłem i terminem, w którym stanie się ostateczna.`;
     DOM.infoModalContent.appendChild(intro);
 
     DOM.infoModalContent.appendChild(
@@ -8408,23 +7937,17 @@
           source: "art. 81 ust. 1a i 2e u.ś.o.z.",
           value: formatDatePL(taxMath.parseISODate(C.EFFECTIVE_FROM)),
         },
-        {
-          label: "Przepisy",
-          value: scenario
-            ? `scenariusz: ${scenario.label} (projekt)`
-            : "obowiązujące",
-        },
       ]),
     );
 
     if (nonFinal.length) {
       DOM.infoModalContent.appendChild(
         createInfoTextSection(
-          "Wartości prognozowane i projektowane",
+          "Wartości prognozowane",
           [
             getYearSummary(Y) ||
               "Część wartości nie jest jeszcze ostateczna.",
-            "Wyniki, które od nich zależą, mają przy kwocie oznaczenie „prognoza” (albo „projekt” w scenariuszu) z listą tych wartości; to samo jest w eksporcie (sekcja „Wartości prognozowane”).",
+            "Wyniki, które od nich zależą, mają przy kwocie oznaczenie „prognoza” z listą tych wartości; to samo jest w eksporcie (sekcja „Wartości prognozowane”).",
             ...nonFinal.map(
               (item) =>
                 `${item.label}: ${item.value} — ${TAX_STATUS_LABELS[item.status]}; źródło: ${item.source}${
@@ -8437,43 +7960,9 @@
       );
     }
 
-    if (availableScenarios.length) {
-      const reform = availableScenarios[0];
-      const limitEur = reform.overrides.RYCZALT_ELIGIBILITY_LIMIT_EUR;
-      const highEur = reform.overrides.RYCZALT_HIGH_RATE_THRESHOLD_EUR;
-      const fx = reform.overrides.EUR_PLN_RATE;
+    if (yearInfo.changes) {
       DOM.infoModalContent.appendChild(
-        createInfoTextSection(
-          reform.label,
-          [
-            `${scenario ? "Scenariusz jest WŁĄCZONY" : "Scenariusz jest wyłączony (domyślnie)"} — przełącznik w karcie „Rok ${Y}”. Projekt nieuchwalony; stan na ${reform.statusDate}. ${reform.status}`,
-            "Zmiany w scenariuszu: skala 12% do 130 000 zł (kwota zmniejszająca 3 600 zł bez zmian), 24% ponad 130 000 zł do 150 000 zł (12 000 zł + 24% nadwyżki), 32% ponad 150 000 zł (16 800 zł + 32% nadwyżki) — także przy rozliczeniu wspólnym (2 × podatek od połowy dochodów); danina solidarnościowa 5% (było 4%), a jej podstawa obejmuje dochód kwalifikowany IP BOX (UD116).",
-            {
-              id: "info-reform-ryczalt",
-              text: `Ryczałt: prawo do ryczałtu w ${Y} r. tylko przy przychodzie z ${Y - 1} r. do ${formatWholePL(
-                limitEur,
-              )} € (${formatWholePL(limitEur)} × ${formatFxPL(fx)} = ${formatPLN(
-                taxMath.round2(limitEur * fx),
-              )}); przy niespełnionym warunku ryczałt jest oznaczony jako niedostępny i pominięty w rankingu. Działalność rozpoczęta w ${Y} r. — warunek nie dotyczy (art. 6 ust. 4 pkt 2: „bez względu na wysokość przychodów”), także gdy wpisano przychód z ${Y - 1} r. Od nadwyżki przychodu w ${Y} r. ponad ${formatWholePL(
-                highEur,
-              )} € (${formatPLN(
-                taxMath.round2(highEur * fx),
-              )}; próg roczny, bez proporcji przy starcie w trakcie roku) — ryczałt 17% zamiast stawki właściwej.`,
-            },
-            `Kurs EUR: średni kurs NBP z pierwszego dnia roboczego października ${Y - 1} r. (1.10.${Y - 1}), bez zaokrąglenia (art. 4 ust. 2 ustawy o ryczałcie). Do czasu publikacji przyjmujemy ostatni znany kurs — ${formatFxPL(fx)} zł (prognoza; ${
-              reform.meta.EUR_PLN_RATE.source
-            }).`,
-            {
-              id: "info-reform-unconfirmed",
-              text: `Elementy niepotwierdzone (brak tekstu projektu z RCL — przyjęte założenia): ${reform.unconfirmed
-                .map((item, index) => `(${index + 1}) ${item}`)
-                .join(" ")}`,
-            },
-            "Przy każdym wyniku w scenariuszu oznaczenie „projekt” pokazuje zmianę względem obowiązujących przepisów (te same dane, te same kwoty na 2027 r.).",
-            `Źródła: ${reform.sources.join(" ; ")}`,
-          ],
-          "info-reform",
-        ),
+        createInfoTextSection(`Zmiany na ${Y} r.`, yearInfo.changes, "info-changes"),
       );
     }
 
@@ -8499,9 +7988,7 @@
         `Każdy wariant pokazuje roczne obciążenie za ${Y} r.: PIT (ryczałt, IP BOX) z daniną solidarnościową + składka zdrowotna z działalności + składki społeczne ZUS z Funduszem Pracy i Funduszem Solidarnościowym (gdy przełącznik „Uwzględnij składki społeczne” jest włączony).`,
         { id: "info-scope-other", text: "Przy innych dochodach opodatkowanych skalą wynik to obciążenie przypisane działalności: łączne podatki podatnika (z innymi dochodami) minus PIT i danina, które zapłaciłby od samych innych dochodów, rozliczając je indywidualnie wg skali. Składka zdrowotna od etatu jest poza zakresem (pobiera ją pracodawca). Przy rozliczeniu wspólnym odejmujemy też PIT, który małżonek zapłaciłby sam wg skali (zob. „Rozliczenie wspólne z małżonkiem”)." },
         { id: "info-rounding", text: "Uproszczenie: kwoty liczone z dokładnością do grosza — podstawy opodatkowania i podatek nie są zaokrąglane do pełnych złotych, jak wymaga art. 63 § 1 Ordynacji podatkowej; różnice względem zeznania rzędu 1 zł. Zaokrąglenie do grosza „połówka w górę”. Pełne obliczenia z podstawami prawnymi: „Pokaż szczegółowe obliczenia” i „Eksport”." },
-        { id: "info-scale-formula", text: `PIT wg skali liczony według tabeli z art. 27 ust. 1 ustawy o PIT${
-          scenario ? " w brzmieniu z projektu UD458" : ""
-        }: ${scaleFormula}.` },
+        { id: "info-scale-formula", text: `PIT wg skali liczony według tabeli z art. 27 ust. 1 ustawy o PIT: ${scaleFormula}.` },
       ],
       "info-scope"),
     );
@@ -8535,7 +8022,9 @@
         },
         { id: "info-zus-employment", text: `Umowa o pracę z wynagrodzeniem co najmniej minimalnym (${formatWholeZl(
           C.MIN_WAGE,
-        )}) przez cały rok: z działalności nie ma obowiązkowych ubezpieczeń społecznych (art. 9 ust. 1 i 1a u.s.u.s.); dobrowolnych składek nie doliczamy, składka zdrowotna z działalności jest należna. Zbieg z umową zlecenia i etat poniżej minimalnego wynagrodzenia nie są modelowane — w takim przypadku nie zaznaczaj tej opcji.` },
+        )}) przez cały rok: z działalności nie ma obowiązkowych ubezpieczeń społecznych (art. 9 ust. 1 i 1a u.s.u.s.); dobrowolnych składek nie doliczamy, składkę zdrowotną z działalności doliczamy zawsze. Wyjątek, którego kalkulator nie liczy (pokazuje ostrzeżenie przy ryczałcie): gdy podstawa składek z etatu nie przekracza minimalnego wynagrodzenia, a miesięczny przychód z działalności na ryczałcie nie przekracza ${formatPLN(
+          taxMath.round2(C.MIN_WAGE * C.HEALTH_EMPLOYEE_EXEMPT_REVENUE_SHARE),
+        )}, składki zdrowotnej za ten miesiąc się nie płaci (art. 82 ust. 9b u.ś.o.z.). Zbieg z umową zlecenia i etat poniżej minimalnego wynagrodzenia nie są modelowane — w takim przypadku nie zaznaczaj tej opcji.` },
         { id: "info-zus-holiday", text: "Wakacje składkowe (art. 17a–17b u.s.u.s.): jeden miesiąc w roku bez składek społecznych i FP/FS (budżet opłaca je od najniższej podstawy); składka zdrowotna jest płatna. Kalkulator sprawdza termin: wniosek RWS składa się w miesiącu poprzedzającym zwolnienie, a w miesiącu przed wnioskiem trzeba podlegać ubezpieczeniom — więc zwolnienie najwcześniej za 2. miesiąc po pierwszym miesiącu podlegania (także niepełnym); nie w uldze na start i nie przy umowie o pracę. Pozostałe warunki (do 10 ubezpieczonych, przychód do 2 mln euro, wolny limit de minimis, nie dla byłego pracodawcy) zakładamy jako spełnione. Miesiąc jest wybierany osobno dla każdego wariantu — ten, przy którym obciążenie jest najniższe (łącznie z rezygnacją, gdy wakacje się nie opłacają). Niezapłaconych składek nie odlicza się." },
         { id: "info-zus-cash", text: `Założenie kasowe: składki społeczne i zdrowotne należne za ${Y} r. traktujemy jako zapłacone i odliczone w ${Y} r. (w praktyce składkę za grudzień płaconą w styczniu odlicza się w roku zapłaty, a roczne rozliczenie zdrowotnej przypada na ${Y + 1} r.).` },
       ],
@@ -8579,6 +8068,20 @@
         )} / ${formatWholeZl(
           C.RYCZALT_REVENUE_THRESHOLD_HIGH,
         )} są kwotowe, bez proporcji przy niepełnym roku (art. 81 ust. 2e). 50% zapłaconej składki odliczamy od przychodu, przy kilku stawkach proporcjonalnie (art. 11 ust. 1a i ust. 3 ustawy o ryczałcie). W trybie „Wiele stawek” próg i proporcje liczymy od całego przychodu z działalności.` },
+        { id: "info-ryczalt-limit", text: `Prawo do ryczałtu w ${Y} r.: przychód z działalności w ${Y - 1} r. do ${formatWholePL(
+          C.RYCZALT_ELIGIBILITY_LIMIT_EUR,
+        )} € × ${formatFxPL(C.EUR_PLN_RATE)} = ${formatPLN(
+          getRyczaltRevenueLimit(),
+        )} (art. 6 ust. 4 pkt 1 i art. 4 ust. 2 ustawy o ryczałcie); działalność rozpoczęta w ${Y} r. — bez limitu. Kalkulator nie pyta o przychód z ${Y - 1} r.; ostrzega, gdy wpisany przychód przekracza limit.` },
+        ...(C.RYCZALT_RELATED_EXCESS_RATE
+          ? [{ id: "info-ryczalt-related", text: `Podmioty powiązane (art. 23m ust. 1 pkt 4 ustawy o PIT): od ${Y} r. przychody z art. 12 ust. 1 pkt 4 ustawy o ryczałcie (m.in. najem, zakwaterowanie, badania i rozwój, wynajem pojazdów) uzyskane od podmiotu powiązanego — ${formatPercentPL(
+              C.RYCZALT_RELATED_EXCESS_RATE,
+            )} zamiast ${formatPercentPL(C.RYCZALT_RATE_12_5)} ponad ${formatWholeZl(
+              C.RYCZALT_8_5_THRESHOLD,
+            )}; najem lub dzierżawa własności intelektualnej, bez prac chronionych prawem autorskim — ${formatPercentPL(
+              C.RYCZALT_RELATED_IP_RATE,
+            )} od całości (Dz.U. 2026 poz. 1585, art. 3 pkt 3). Kalkulator liczy 8,5% / 12,5% i tylko ostrzega.` }]
+          : []),
         "IP BOX: podstawa obejmuje cały dochód z działalności (także kwalifikowany); stawka 9% przy skali, 4,9% przy liniowym.",
       ],
       "info-health"),
@@ -8588,11 +8091,9 @@
       createInfoTextSection("Danina solidarnościowa", [
         `${formatPercentPL(C.SOLIDARITY_RATE)} nadwyżki ponad ${formatWholeZl(
           C.SOLIDARITY_THRESHOLD,
-        )} sumy dochodów opodatkowanych wg skali (art. 27) i liniowo (art. 30c), po odliczeniu składek społecznych (art. 26 ust. 1 pkt 2) i składki zdrowotnej odliczonej przy liniowym (art. 30c ust. 2 pkt 2) — art. 30h ust. 1–2 ustawy o PIT${
-          scenario ? " (stawka 5% z projektu UD458)" : ""
-        }. Przy rozliczeniu wspólnym liczona odrębnie dla każdego z małżonków.`,
+        )} sumy dochodów opodatkowanych wg skali (art. 27) i liniowo (art. 30c), po odliczeniu składek społecznych (art. 26 ust. 1 pkt 2) i składki zdrowotnej odliczonej przy liniowym (art. 30c ust. 2 pkt 2) — art. 30h ust. 1–2 ustawy o PIT. Przy rozliczeniu wspólnym liczona odrębnie dla każdego z małżonków.`,
         C.SOLIDARITY_INCLUDES_IP_BOX
-          ? "Projekt UD116: dochód kwalifikowany IP BOX (art. 30ca ust. 3) wchodzi do podstawy daniny — bez innych odliczeń; straty z lat ubiegłych z tego samego źródła, które projekt pozwala odliczyć, nie są modelowane. W obowiązujących przepisach (art. 30h ust. 2 – katalog zamknięty) IP BOX jest poza podstawą. Przychody z ryczałtu są poza podstawą także w projekcie."
+          ? "Od 2027 r. dochód kwalifikowany IP BOX (art. 30ca ust. 3) wchodzi do podstawy daniny w pełnej kwocie, bez odliczeń — art. 30h ust. 2 pkt 4 i ust. 2a ustawy o PIT (Dz.U. 2026 poz. 1585); pierwszy raz przy daninie płatnej do 2.05.2028. Straty z lat ubiegłych, które przepis pozwala odliczyć od dochodów ze skali i liniowego, nie są modelowane. Przychody z ryczałtu są poza podstawą."
           : "Dochód kwalifikowany IP BOX (5%, art. 30ca) nie wchodzi do podstawy daniny: art. 30h ust. 2 zawiera zamknięty katalog dochodów (art. 27, 30b, 30c, 30f), a art. 30c ust. 6 nie łączy dochodów z art. 30ca z innymi. Tak też interpretacja indywidualna KIS 0112-KDIL2-1.4011.110.2019.1.AMN z 14.02.2020. Przychody z ryczałtu również są poza podstawą.",
       ],
       "info-levy"),
@@ -8607,20 +8108,18 @@
       "info-other-income"),
     );
 
-    DOM.infoModalContent.appendChild(buildFamilyInfoSection(C, Y, scenario));
+    DOM.infoModalContent.appendChild(buildFamilyInfoSection(C, Y));
 
     const constantsSection = document.createElement("section");
     constantsSection.className = "info-section";
     constantsSection.id = "info-constants";
     const constantsHeading = document.createElement("h4");
-    constantsHeading.textContent = `Stałe roku ${Y}${
-      scenario ? " — scenariusz projektu" : ""
-    }: wartość, status, źródło`;
+    constantsHeading.textContent = `Stałe roku ${Y}: wartość, status, źródło`;
     constantsSection.appendChild(constantsHeading);
     const legend = document.createElement("p");
     legend.className = "info-section-text";
     legend.textContent = typographyPL(
-      "Status: „ostateczna” — wartość z ogłoszonego aktu albo obowiązujących przepisów; „prognoza” — wyliczenie lub prognoza, bo akt jeszcze nie został wydany; „projekt” — wartość z projektu ustawy (tylko w scenariuszu). Wartości pochodne (np. miesięczna kwota składek) mają najsłabszy status swoich składników.",
+      "Status: „ostateczna” — wartość z ogłoszonego aktu albo obowiązujących przepisów; „prognoza” — wyliczenie lub prognoza, bo akt jeszcze nie został ogłoszony. Wartości pochodne (np. miesięczna kwota składek) mają najsłabszy status swoich składników.",
     );
     constantsSection.appendChild(legend);
     DOM.infoModalContent.appendChild(constantsSection);
@@ -8646,7 +8145,7 @@
 
   /* „Założenia” – ulgi rodzinne (karta „Rodzina”). Każdy akapit ma kotwicę,
      do której prowadzą dymki i uwagi przy wynikach. */
-  function buildFamilyInfoSection(C, Y, scenario) {
+  function buildFamilyInfoSection(C, Y) {
     const zl = (value) => formatPLN(value);
     return createInfoTextSection(
       "Rodzina: ulga na dzieci, samotny rodzic, ulga dla rodzin 4+",
@@ -8730,10 +8229,8 @@
           text: "Ulga 4+ przy kilku stawkach ryczałtu i przy IP BOX (założenie): o tym, który przychód jest zwolniony, decyduje kolejność jego uzyskania (odpowiedź MF z 18.04.2023, znana z drugiej ręki), a kalkulator nie zna dat. Dlatego zwolnienie dzielimy proporcjonalnie do przychodów stawek, a przy IP BOX — proporcjonalnie do udziału dochodu kwalifikowanego. Przy stawce 8,5% / 12,5% przyjmujemy (ostrożnie, NIEPEWNE), że przychód zwolniony wypełnia próg 100 000 zł, więc 8,5% dotyczy tylko reszty do progu; chronologia rozstrzyga, który przychód jest zwolniony, ale nie to, czy przychód zwolniony wlicza się do progu z art. 12 ust. 1 pkt 4 ustawy o ryczałcie (ryczałt pobiera się od przychodu opodatkowanego — drugie odczytanie jest co najmniej równie uprawnione). Przy wyniku i w wyliczeniu pokazujemy kwotę według drugiego odczytania (różnica do 4% × 85 528 zł = 3 421,12 zł).",
         },
         {
-          id: "info-family-reform",
-          text: scenario
-            ? "Projekt UD458 nie zmienia kwot ulgi na dzieci ani limitów. Zmienia skalę (24% między 130 000 a 150 000 zł), a więc podatek, od którego odlicza się ulgę, i przez to jej odliczoną część oraz zwrot — także w sytuacji bez działalności i w preferencji samotnego rodzica (2 × podatek od połowy dochodu według nowej skali)."
-            : `Kwoty ulgi na dzieci, limity (112 000 / 56 000 zł) i limit ulgi 4+ (85 528 zł) są ustawowe i nie podlegają waloryzacji — w ${Y} r. takie same jak w poprzednich latach. Scenariusz projektu UD458 (gdy dostępny) zmienia skalę, a więc podatek, od którego odlicza się ulgę.`,
+          id: "info-family-amounts",
+          text: `Kwoty ulgi na dzieci, limity (112 000 / 56 000 zł) i limit ulgi 4+ (85 528 zł) są ustawowe i nie podlegają waloryzacji — w ${Y} r. takie same jak w poprzednich latach.`,
         },
       ],
       "info-family",
@@ -8832,9 +8329,8 @@
   }
 
   /* ==================================================
-     Rok podatkowy – przełącznik w nagłówku, karta roku (prognozy,
-     scenariusz projektu), baner nad wynikami. Stan w adresie strony
-     (?rok=2027, &projekt=1) – history.replaceState, bez przeładowania.
+     Rok podatkowy – przełącznik w nagłówku, karta roku (prognozy),
+     baner nad wynikami. Stan w adresie strony (?rok=2027) – history.replaceState, bez przeładowania.
   ================================================== */
   function buildYearSwitch() {
     if (!DOM.yearSwitch) return;
@@ -8862,7 +8358,7 @@
       option.append(input, text);
       DOM.yearSwitch.appendChild(option);
       input.addEventListener("change", () => {
-        if (input.checked) setTaxYear(year, null);
+        if (input.checked) setTaxYear(year);
       });
     });
   }
@@ -8875,8 +8371,7 @@
       const url = new URL(window.location.href);
       if (removeYear) url.searchParams.delete(YEAR_PARAM);
       else url.searchParams.set(YEAR_PARAM, String(getActiveYear()));
-      if (getActiveScenario()) url.searchParams.set(SCENARIO_PARAM, "1");
-      else url.searchParams.delete(SCENARIO_PARAM);
+      url.searchParams.delete(LEGACY_SCENARIO_PARAM);
       window.history.replaceState(window.history.state, "", url.toString());
     } catch {
       // np. adres file:// bez obsługi URL – stan roku zostaje tylko na stronie
@@ -8926,18 +8421,13 @@
   function renderYearUi() {
     const Y = getActiveYear();
     const C = TAX_CONSTANTS;
-    const scenario = getActiveScenario();
-    const scenarios = taxYears.scenariosFor(Y);
     document.title = `Kalkulator podatkowy ${Y}`;
     if (DOM.yearSwitch) {
       DOM.yearSwitch.querySelectorAll('input[name="taxYear"]').forEach((input) => {
         input.checked = Number(input.value) === Y;
       });
     }
-    setText(
-      DOM.brandSub,
-      `Stan prawny na ${getLegalStatusDate()}${scenario ? " · projekt" : ""}`,
-    );
+    setText(DOM.brandSub, `Stan prawny na ${getLegalStatusDate()}`);
     document.querySelectorAll("[data-year-text]").forEach((el) => {
       setText(el, String(Y));
     });
@@ -8966,95 +8456,22 @@
       );
     });
 
-    // karta roku: prognozy i przełącznik scenariusza
+    // karta roku: prognozy
     const yearSummary = getYearSummary(Y);
-    const hasCard = !!(yearSummary || scenarios.length);
-    if (DOM.yearCard) DOM.yearCard.hidden = !hasCard;
+    if (DOM.yearCard) DOM.yearCard.hidden = !yearSummary;
     setText(DOM.yearNotice, yearSummary || "");
     renderYearHint();
-    if (DOM.reformField) DOM.reformField.hidden = !scenarios.length;
-    if (scenarios.length) {
-      setText(DOM.reformLabel, scenarios[0].label);
-      DOM.reformToggle.checked = !!scenario;
-      setText(
-        DOM.reformHint,
-        scenario
-          ? `Włączony: wyniki wg projektów (nieuchwalone; stan na ${scenarios[0].statusDate}). Przy każdym wyniku — zmiana względem obowiązujących przepisów.`
-          : `Wyłączony: obowiązujące przepisy z kwotami na ${Y} r.`,
-      );
-    }
-    if (DOM.prevYearRevenueField) {
-      DOM.prevYearRevenueField.hidden = !isPrevYearRevenueActive();
-    }
-
     // baner nad wynikami
     if (DOM.yearBanner) {
-      const show = !!(scenario || yearSummary);
-      DOM.yearBanner.hidden = !show;
-      DOM.yearBanner.dataset.kind = scenario ? "draft" : "forecast";
-      setText(DOM.yearBannerTag, scenario ? "projekt" : "prognoza");
-      setText(
-        DOM.yearBannerText,
-        scenario
-          ? `Scenariusz: ${scenario.label} — projekt nieuchwalony, stan na ${scenario.statusDate}. Nie jest to obowiązujące prawo; elementy niepotwierdzone opisano w „Założeniach”.`
-          : yearSummary || "",
-      );
-      if (DOM.yearBannerLink) {
-        const topic = scenario ? "info-reform" : "info-forecast";
-        DOM.yearBannerLink.dataset.infoTopic = topic;
-        DOM.yearBannerLink.href = `#${topic}`;
-      }
+      DOM.yearBanner.hidden = !yearSummary;
+      setText(DOM.yearBannerTag, "prognoza");
+      setText(DOM.yearBannerText, yearSummary || "");
     }
   }
 
-  /* Opis pod polem „Przychód z roku poprzedniego” (wynik warunku) – werdykt
-     tylko przy przychodzie > 0 i zaznaczonej stawce ryczałtu; inaczej
-     sam limit. */
-  function renderEligibilityHint(result) {
-    if (!DOM.prevYearRevenueHint) return;
-    const elig = result && result.ryczaltEligibility;
-    if (!elig) {
-      setText(DOM.prevYearRevenueHint, "");
-      return;
-    }
-    if (!isEligibilityRelevant(result)) {
-      setText(
-        DOM.prevYearRevenueHint,
-        `Limit: ${formatWholePL(elig.limitEur)} € × ${formatFxPL(elig.rate)} = ${formatPLN(
-          elig.limit,
-        )} (kurs NBP — prognoza do 1.10.${result.year - 1}). Warunek sprawdzamy, gdy wpiszesz przychód i zaznaczysz stawkę ryczałtu.`,
-      );
-      DOM.prevYearRevenueHint.dataset.state = "";
-      return;
-    }
-    const Y = result.year;
-    const limitText = `Limit: ${formatWholePL(elig.limitEur)} € × ${formatFxPL(
-      elig.rate,
-    )} = ${formatPLN(elig.limit)} (kurs NBP — prognoza do 1.10.${Y - 1}).`;
-    let text;
-    if (elig.newBusiness) {
-      text = `Działalność rozpoczęta w ${Y} r. — limit nie dotyczy (art. 6 ust. 4 pkt 2 ustawy o ryczałcie: „bez względu na wysokość przychodów”)${
-        elig.typed ? "; wpisana kwota jest pomijana" : ""
-      }.`;
-    } else {
-      text = `${limitText} ${
-        elig.assumed
-          ? `Puste pole = przychód roczny z formularza (${formatPLN(elig.prevRevenue)}). `
-          : ""
-      }${
-        elig.eligible
-          ? "Warunek spełniony — ryczałt dostępny."
-          : `Przekroczony — ryczałt niedostępny w ${Y} r. (poza rankingiem).`
-      }`;
-    }
-    setText(DOM.prevYearRevenueHint, text);
-    DOM.prevYearRevenueHint.dataset.state =
-      elig.eligible || elig.newBusiness ? "" : "warn";
-  }
-
-  /* Zmiana roku / scenariusza: aktywne stałe, adres, teksty, przeliczenie. */
-  function setTaxYear(year, scenarioId = null) {
-    taxYears.setActive(year, scenarioId);
+  /* Zmiana roku: aktywne stałe, adres, teksty, przeliczenie. */
+  function setTaxYear(year) {
+    taxYears.setActive(year);
     updateYearUrl();
     infoModalBuilt = false;
     renderYearUi();
@@ -9068,8 +8485,7 @@
   buildYearSwitch();
   renderYearUi();
   // adres kanoniczny: poprawny ?rok=RRRR zostaje, błędny jest usuwany;
-  // &projekt=1 zostaje tylko, gdy scenariusz faktycznie działa (bez
-  // parametrów – bez zapisu adresu, rok z reguły roku domyślnego)
+  // dawny &projekt=1 też (bez parametrów – bez zapisu adresu, rok z reguły roku domyślnego)
   if (initialYearState.hasParams) {
     updateYearUrl({
       removeYear:
@@ -9079,27 +8495,9 @@
   document.querySelectorAll("[data-year-hint] button").forEach((button) => {
     button.addEventListener("click", () => {
       const year = Number(button.dataset.year);
-      if (taxYears.has(year)) setTaxYear(year, null);
+      if (taxYears.has(year)) setTaxYear(year);
     });
   });
-  if (DOM.reformToggle) {
-    DOM.reformToggle.addEventListener("change", () => {
-      const scenarios = taxYears.scenariosFor(getActiveYear());
-      setTaxYear(
-        getActiveYear(),
-        DOM.reformToggle.checked && scenarios.length ? scenarios[0].id : null,
-      );
-    });
-  }
-  if (DOM.prevYearRevenueInput) {
-    const input = DOM.prevYearRevenueInput;
-    input.addEventListener("focus", selectInputValue);
-    input.addEventListener("input", () => calculate(input));
-    input.addEventListener("blur", () => {
-      formatAmountField(input);
-      calculate();
-    });
-  }
   syncIpBoxRange();
   updateConditionalRowsVisibility();
   // hide all ryczałt result rows by default

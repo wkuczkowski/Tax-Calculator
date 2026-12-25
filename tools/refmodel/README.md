@@ -36,23 +36,23 @@ Skrypty w tym katalogu uruchamiają prawdziwą aplikację w jsdom, wyłącznie p
 
 ## Jak uruchomić
 
-Z katalogu głównego repo (wymaga `npm install`):
+Z katalogu głównego repo (wymaga `pnpm install`):
 
 ```sh
-npm run verify:refmodel     # compare.mjs: 396 przypadków (ok. 6 min)
-npm run verify:breakdown    # checkBreakdown.mjs: 60 przypadków (ok. 1 min)
-npm run verify:fuzz         # fuzz.mjs: 200 losowych wejść × ziarna 7, 99, 2024 (kilka minut)
-npm run verify:hand         # checkHand.mjs: sam model, natychmiast (2026 i 2027)
-npm run verify:refmodel2027  # compare.mjs --year=2027: 321 przypadków 2027 (ok. 5 min)
-npm run verify:breakdown2027 # checkBreakdown.mjs --year=2027: 78 przypadków (ok. 1 min)
-npm run verify:fuzz2027      # fuzz.mjs --year=2027: 200 wejść × ziarna 7, 99, 2024 (ok. 7 min)
-npm run verify:refmodelFamily   # compare.mjs --family: 245 przypadków rodzinnych, 2026/2027/projekt (ok. 2 min)
-npm run verify:breakdownFamily  # checkBreakdown.mjs --family: ~105 przypadków + kwota ulgi, odliczenie, zwrot vs model
-npm run verify:fuzzFamily       # fuzz.mjs --family: 200 losowych wejść z kartą „Rodzina” × 3 ziarna
+pnpm verify:refmodel     # compare.mjs: 396 przypadków (ok. 6 min)
+pnpm verify:breakdown    # checkBreakdown.mjs: 60 przypadków (ok. 1 min)
+pnpm verify:fuzz         # fuzz.mjs: 200 losowych wejść × ziarna 7, 99, 2024 (kilka minut)
+pnpm verify:hand         # checkHand.mjs: sam model, natychmiast (2026 i 2027)
+pnpm verify:refmodel2027  # compare.mjs --year=2027: 321 przypadków 2027 (ok. 5 min)
+pnpm verify:breakdown2027 # checkBreakdown.mjs --year=2027: 78 przypadków (ok. 1 min)
+pnpm verify:fuzz2027      # fuzz.mjs --year=2027: 200 wejść × ziarna 7, 99, 2024 (ok. 7 min)
+pnpm verify:refmodelFamily   # compare.mjs --family: 245 przypadków rodzinnych, 2026/2027/projekt (ok. 2 min)
+pnpm verify:breakdownFamily  # checkBreakdown.mjs --family: ~105 przypadków + kwota ulgi, odliczenie, zwrot vs model
+pnpm verify:fuzzFamily       # fuzz.mjs --family: 200 losowych wejść z kartą „Rodzina” × 3 ziarna
 ```
 
 - Wszystkie skrypty kończą się kodem 1, gdy znajdą nieoczekiwaną różnicę, więc nadają się do CI.
-- **Nie są podpięte pod `npm test`.** Są wolne, a `npm test` uruchamia użytkownik.
+- **Nie są podpięte pod `pnpm test`.** Są wolne, więc uruchamia się je osobno.
 - Po każdej zmianie w obliczeniach (`app/script.js`, `app/taxConstants.js`) uruchom co najmniej `verify:refmodel`. Zobacz też [`AGENTS.md`](../../AGENTS.md).
 
 Warianty:
@@ -86,7 +86,7 @@ Domyślnie skrypty ładują aplikację z `app/` w tym repo (do 2026 r. katalog n
 ```sh
 git worktree add --detach ../tc-main origin/main
 ln -s "$PWD/node_modules" ../tc-main/node_modules   # loader importuje jsdom
-APP_DIR=../tc-main/app npm run verify:refmodel   # commity sprzed przeniesienia: ../tc-main/2026
+APP_DIR=../tc-main/app pnpm verify:refmodel   # commity sprzed przeniesienia: ../tc-main/2026
 git worktree remove ../tc-main
 ```
 

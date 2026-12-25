@@ -2,220 +2,1036 @@
 
 exports[`Edge cases > linear health deduction limit (14 100) is hit at high income (revenue 600 000) 1`] = `
 {
+  "best": "Podatek liniowy | 158 316,18 zł",
+  "healthMonths": "12",
   "income": "600 000,00 zł",
-  "taxLinear": "140 721,00 zł",
-  "taxScale": "218 400,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "158 316,18 zł",
+  "taxScale": "232 041,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Edge cases > negative income (revenue < costs) still applies min health 1`] = `
 {
+  "best": "Skala podatkowa | 28 311,60 zł",
+  "healthMonths": "12",
   "income": "-5000,00 zł",
-  "taxLinear": "5190,48 zł",
-  "taxScale": "5190,48 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "28 311,60 zł",
+  "taxScale": "28 311,60 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`IP BOX > IP BOX 50% at 1 500 000 keeps the levy separate from linear PIT 1`] = `
 {
+  "best": "Podatek liniowy + IP BOX | 268 532,49 zł",
+  "healthMonths": "12",
   "income": "1 500 000,00 zł",
-  "taxLinear": "375 257,00 zł",
-  "taxLinearIpBox": "250 821,00 zł",
-  "taxScale": "607 400,00 zł",
-  "taxScaleIpBox": "384 900,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxLinearIpBox": "linear",
+    "taxScale": "income",
+    "taxScaleIpBox": "income",
+  },
+  "taxLinear": "391 927,34 zł",
+  "taxLinearIpBox": "268 532,49 zł",
+  "taxScale": "620 116,62 zł",
+  "taxScaleIpBox": "398 765,78 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`IP BOX > IP BOX 50% with high income - mixed standard + IP BOX, both above solidarity threshold 1`] = `
 {
+  "best": "Podatek liniowy + IP BOX | 446 076,88 zł",
+  "healthMonths": "12",
   "income": "2 500 000,00 zł",
-  "taxLinear": "654 257,00 zł",
-  "taxLinearIpBox": "429 257,00 zł",
-  "taxScale": "1 057 400,00 zł",
-  "taxScaleIpBox": "669 900,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxLinearIpBox": "linear",
+    "taxScale": "income",
+    "taxScaleIpBox": "income",
+  },
+  "taxLinear": "670 927,34 zł",
+  "taxLinearIpBox": "446 076,88 zł",
+  "taxScale": "1 070 116,62 zł",
+  "taxScaleIpBox": "682 874,17 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`IP BOX > IP BOX 100% - all income taxed at 5% 1`] = `
 {
+  "best": "Podatek liniowy + IP BOX | 40 632,13 zł",
+  "healthMonths": "12",
   "income": "200 000,00 zł",
-  "taxLinear": "45 938,00 zł",
-  "taxLinearIpBox": "19 800,00 zł",
-  "taxScale": "54 400,00 zł",
-  "taxScaleIpBox": "28 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxLinearIpBox": "costs",
+    "taxScale": "income",
+    "taxScaleIpBox": "costs",
+  },
+  "taxLinear": "63 748,43 zł",
+  "taxLinearIpBox": "40 632,13 zł",
+  "taxScale": "68 041,46 zł",
+  "taxScaleIpBox": "47 884,16 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`Inne dochody opodatkowane skalą > IP BOX 50% + inne dochody 80 000 (składki w kosztach dzielone proporcjonalnie) 1`] = `
+{
+  "best": "Podatek liniowy + IP BOX | 59 446,15 zł",
+  "healthMonths": "12",
+  "income": "260 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxLinearIpBox": "linear",
+    "taxScale": "income",
+    "taxScaleIpBox": "income",
+    "taxScaleIpBoxJoint": "income",
+    "taxScaleJoint": "income",
+  },
+  "taxLinear": "77 529,83 zł",
+  "taxLinearIpBox": "59 446,15 zł",
+  "taxScale": "112 241,46 zł",
+  "taxScaleIpBox": "77 365,78 zł",
+  "taxScaleIpBoxJoint": "65 365,78 zł",
+  "taxScaleJoint": "100 241,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`Inne dochody opodatkowane skalą > inne dochody 0 – skala, liniowy, ryczałt 1`] = `
+{
+  "best": "Skala podatkowa | 41 965,69 zł",
+  "healthMonths": "12",
+  "income": "130 000,00 zł",
+  "ryczalt12": "47 914,92 zł",
+  "ryczalt8_5": "43 590,43 zł",
+  "socialDeduction": {
+    "ryczalt12": "ryczalt",
+    "ryczalt8_5": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "47 670,13 zł",
+  "taxScale": "41 965,69 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`Inne dochody opodatkowane skalą > inne dochody 80000 – skala, liniowy, ryczałt 1`] = `
+{
+  "best": "Ryczałt 8,5% | 42 839,34 zł",
+  "healthMonths": "12",
+  "income": "130 000,00 zł",
+  "ryczalt12": "47 914,92 zł",
+  "ryczalt8_5": "42 839,34 zł",
+  "socialDeduction": {
+    "ryczalt12": "ryczalt",
+    "ryczalt8_5": "scale",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "47 670,13 zł",
+  "taxScale": "58 941,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`Inne dochody opodatkowane skalą > inne dochody 200000 – skala, liniowy, ryczałt 1`] = `
+{
+  "best": "Ryczałt 8,5% | 38 547,45 zł",
+  "healthMonths": "12",
+  "income": "130 000,00 zł",
+  "ryczalt12": "43 623,03 zł",
+  "ryczalt8_5": "38 547,45 zł",
+  "socialDeduction": {
+    "ryczalt12": "scale",
+    "ryczalt8_5": "scale",
+    "taxLinear": "scale",
+    "taxScale": "income",
+  },
+  "taxLinear": "44 880,41 zł",
+  "taxScale": "66 941,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`Inne dochody opodatkowane skalą > rozliczenie wspólne + inne dochody 80 000 + ulga na start 1`] = `
+{
+  "best": "Podatek liniowy | 43 101,20 zł",
+  "healthMonths": "11",
+  "income": "180 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+    "taxScaleJoint": "income",
+  },
+  "taxLinear": "43 101,20 zł",
+  "taxScale": "67 145,73 zł",
+  "taxScaleJoint": "51 145,74 zł",
+  "zusFpTotal": "0,00 zł",
+  "zusSchedule": "I przed rozpoczęciem działalności · II–VII ulga na start · VIII–XII mały ZUS",
+  "zusSocialTotal": "2280,90 zł",
 }
 `;
 
 exports[`Joint taxation with spouse > joint taxation does not average away the solidarity levy for unequal high incomes 1`] = `
 {
+  "best": "Podatek liniowy | 308 227,34 zł",
+  "healthMonths": "12",
   "income": "1 200 000,00 zł",
-  "taxLinear": "291 557,00 zł",
-  "taxLinearIpBox": "291 557,00 zł",
-  "taxScale": "472 400,00 zł",
-  "taxScaleIpBox": "472 400,00 zł",
-  "taxScaleIpBoxJoint": "732 800,00 zł",
-  "taxScaleJoint": "732 800,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxLinearIpBox": "linear",
+    "taxScale": "income",
+    "taxScaleIpBox": "income",
+    "taxScaleIpBoxJoint": "income",
+    "taxScaleJoint": "income",
+  },
+  "taxLinear": "308 227,34 zł",
+  "taxLinearIpBox": "308 227,34 zł",
+  "taxScale": "485 116,62 zł",
+  "taxScaleIpBox": "485 116,62 zł",
+  "taxScaleIpBoxJoint": "485 116,62 zł",
+  "taxScaleJoint": "485 116,62 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Joint taxation with spouse > joint taxation keeps the solidarity levy individual when only one spouse exceeds 1 000 000 1`] = `
 {
+  "best": "Podatek liniowy | 391 927,34 zł",
+  "healthMonths": "12",
   "income": "1 500 000,00 zł",
-  "taxLinear": "375 257,00 zł",
-  "taxLinearIpBox": "375 257,00 zł",
-  "taxScale": "607 400,00 zł",
-  "taxScaleIpBox": "607 400,00 zł",
-  "taxScaleIpBoxJoint": "579 800,00 zł",
-  "taxScaleJoint": "579 800,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxLinearIpBox": "linear",
+    "taxScale": "income",
+    "taxScaleIpBox": "income",
+    "taxScaleIpBoxJoint": "income",
+    "taxScaleJoint": "income",
+  },
+  "taxLinear": "391 927,34 zł",
+  "taxLinearIpBox": "391 927,34 zł",
+  "taxScale": "620 116,62 zł",
+  "taxScaleIpBox": "620 116,62 zł",
+  "taxScaleIpBoxJoint": "592 516,62 zł",
+  "taxScaleJoint": "592 516,62 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Joint taxation with spouse > joint taxation uses MF formula for 290 000 income, spouse 80 000, IP BOX 25% 1`] = `
 {
+  "best": "Podatek liniowy + IP BOX | 74 328,69 zł",
+  "healthMonths": "12",
   "income": "290 000,00 zł",
-  "taxLinear": "66 631,00 zł",
-  "taxLinearIpBox": "56 481,00 zł",
-  "taxScale": "91 300,00 zł",
-  "taxScaleIpBox": "71 725,00 zł",
-  "taxScaleIpBoxJoint": "69 725,00 zł",
-  "taxScaleJoint": "89 300,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxLinearIpBox": "linear",
+    "taxScale": "income",
+    "taxScaleIpBox": "income",
+    "taxScaleIpBoxJoint": "income",
+    "taxScaleJoint": "income",
+  },
+  "taxLinear": "84 420,53 zł",
+  "taxLinearIpBox": "74 328,69 zł",
+  "taxScale": "104 941,46 zł",
+  "taxScaleIpBox": "85 478,62 zł",
+  "taxScaleIpBoxJoint": "77 478,63 zł",
+  "taxScaleJoint": "96 941,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Joint taxation with spouse > joint taxation with IP BOX excludes the IP BOX portion from the solidarity levy base 1`] = `
 {
+  "best": "Podatek liniowy + IP BOX | 268 532,49 zł",
+  "healthMonths": "12",
   "income": "1 500 000,00 zł",
-  "taxLinear": "375 257,00 zł",
-  "taxLinearIpBox": "250 821,00 zł",
-  "taxScale": "607 400,00 zł",
-  "taxScaleIpBox": "384 900,00 zł",
-  "taxScaleIpBoxJoint": "357 300,00 zł",
-  "taxScaleJoint": "579 800,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxLinearIpBox": "linear",
+    "taxScale": "income",
+    "taxScaleIpBox": "income",
+    "taxScaleIpBoxJoint": "income",
+    "taxScaleJoint": "income",
+  },
+  "taxLinear": "391 927,34 zł",
+  "taxLinearIpBox": "268 532,49 zł",
+  "taxScale": "620 116,62 zł",
+  "taxScaleIpBox": "398 765,78 zł",
+  "taxScaleIpBoxJoint": "371 165,78 zł",
+  "taxScaleJoint": "592 516,62 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Joint taxation with spouse > spouse income 0 - full quota transfer (kwota wolna + bands) 1`] = `
 {
+  "best": "Skala podatkowa wspólnie z małżonkiem | 53 065,68 zł",
+  "healthMonths": "12",
   "income": "200 000,00 zł",
-  "taxLinear": "45 938,00 zł",
-  "taxScale": "54 400,00 zł",
-  "taxScaleJoint": "34 800,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+    "taxScaleJoint": "income",
+  },
+  "taxLinear": "63 748,43 zł",
+  "taxScale": "68 041,46 zł",
+  "taxScaleJoint": "53 065,68 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Joint taxation with spouse > spouse income 50 000 - partial 12% bracket transfer 1`] = `
 {
+  "best": "Skala podatkowa wspólnie z małżonkiem | 56 665,68 zł",
+  "healthMonths": "12",
   "income": "200 000,00 zł",
-  "taxLinear": "45 938,00 zł",
-  "taxScale": "54 400,00 zł",
-  "taxScaleJoint": "42 800,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+    "taxScaleJoint": "income",
+  },
+  "taxLinear": "63 748,43 zł",
+  "taxScale": "68 041,46 zł",
+  "taxScaleJoint": "56 665,68 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Joint taxation with spouse > spouse income 200 000 - partial 32% bracket transfer 1`] = `
 {
+  "best": "Podatek liniowy | 134 416,18 zł",
+  "healthMonths": "12",
   "income": "500 000,00 zł",
-  "taxLinear": "116 821,00 zł",
-  "taxScale": "177 400,00 zł",
-  "taxScaleJoint": "213 800,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+    "taxScaleJoint": "income",
+  },
+  "taxLinear": "134 416,18 zł",
+  "taxScale": "191 041,46 zł",
+  "taxScaleJoint": "191 041,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Linear tax high income > income 1 200 000 keeps the linear levy outside the 19% PIT line 1`] = `
 {
+  "best": "Podatek liniowy | 308 227,34 zł",
+  "healthMonths": "12",
   "income": "1 200 000,00 zł",
-  "taxLinear": "291 557,00 zł",
-  "taxScale": "472 400,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "308 227,34 zł",
+  "taxScale": "485 116,62 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Ryczałt - multiple rates mode > split 200 000 across 8.5% / 12% / 15% with 50% deduction rebuild 1`] = `
 {
+  "best": "Ryczałt (wiele stawek) łącznie | 52 786,81 zł",
+  "healthMonths": "12",
   "income": "200 000,00 zł",
   "ratesHealthRyczalt": "9966,96 zł",
-  "ratesTotal": "30 897,82 zł",
-  "ryczalt12": "7801,98 zł",
-  "ryczalt15": "6752,48 zł",
-  "ryczalt8_5": "6376,40 zł",
-  "taxLinear": "45 938,00 zł",
-  "taxScale": "54 400,00 zł",
+  "ratesSocial": "23 121,12 zł",
+  "ratesTotal": "52 786,81 zł",
+  "ryczalt12": "7289,40 zł",
+  "ryczalt15": "6508,39 zł",
+  "ryczalt8_5": "5900,94 zł",
+  "socialDeduction": {
+    "ratesTotal": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "63 748,43 zł",
+  "taxScale": "68 041,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Ryczałt - single rate per revenue band > 8.5%/12.5% mixed split at 100 000 threshold (revenue 250 000) 1`] = `
 {
+  "best": "Ryczałt 8,5% / 12,5% | 57 455,80 zł",
+  "healthMonths": "12",
   "income": "250 000,00 zł",
-  "ryczalt8_5_12_5": "36 594,03 zł",
-  "taxLinear": "57 422,50 zł",
-  "taxScale": "74 900,00 zł",
+  "ryczalt8_5_12_5": "57 455,80 zł",
+  "socialDeduction": {
+    "ryczalt8_5_12_5": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "75 232,93 zł",
+  "taxScale": "88 541,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Ryczałt - single rate per revenue band > high band (revenue 500 000, mult 1.8) - rate 15% 1`] = `
 {
+  "best": "Ryczałt 15% | 111 497,14 zł",
+  "healthMonths": "12",
   "income": "500 000,00 zł",
-  "ryczalt15": "91 594,94 zł",
-  "taxLinear": "116 821,00 zł",
-  "taxScale": "177 400,00 zł",
+  "ryczalt15": "111 497,14 zł",
+  "socialDeduction": {
+    "ryczalt15": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "134 416,18 zł",
+  "taxScale": "191 041,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Ryczałt - single rate per revenue band > low band (revenue 50 000, mult 0.6) - rate 8.5% 1`] = `
 {
+  "best": "Skala podatkowa | 28 311,60 zł",
+  "healthMonths": "12",
   "income": "50 000,00 zł",
-  "ryczalt8_5": "9976,04 zł",
-  "taxLinear": "13 704,29 zł",
-  "taxScale": "7590,48 zł",
+  "ryczalt8_5": "31 273,11 zł",
+  "socialDeduction": {
+    "ryczalt8_5": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "32 432,40 zł",
+  "taxScale": "28 311,60 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Ryczałt - single rate per revenue band > mid band (revenue 200 000, mult 1.0) - rate 12% 1`] = `
 {
+  "best": "Ryczałt 12% | 53 914,92 zł",
+  "healthMonths": "12",
   "income": "200 000,00 zł",
-  "ryczalt12": "33 368,94 zł",
-  "taxLinear": "45 938,00 zł",
-  "taxScale": "54 400,00 zł",
+  "ryczalt12": "53 914,92 zł",
+  "socialDeduction": {
+    "ryczalt12": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "63 748,43 zł",
+  "taxScale": "68 041,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`Ryczałt – progi składki zdrowotnej a składki społeczne (art. 81 ust. 2g) > przychód 70 000 + inne dochody 150 000: odliczenie od skali vs od przychodu 1`] = `
+{
+  "best": "Ryczałt 3% | 28 171,55 zł",
+  "healthMonths": "12",
+  "income": "70 000,00 zł",
+  "ryczalt12": "34 023,03 zł",
+  "ryczalt3": "28 171,55 zł",
+  "socialDeduction": {
+    "ryczalt12": "scale",
+    "ryczalt3": "scale",
+    "taxLinear": "scale",
+    "taxScale": "income",
+  },
+  "taxLinear": "33 442,67 zł",
+  "taxScale": "43 312,84 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`Ryczałt – progi składki zdrowotnej a składki społeczne (art. 81 ust. 2g) > przychód 60000 1`] = `
+{
+  "best": "Skala podatkowa | 29 137,07 zł",
+  "healthMonths": "12",
+  "income": "60 000,00 zł",
+  "ryczalt12": "33 367,37 zł",
+  "ryczalt8_5": "32 123,11 zł",
+  "ryczalt8_5_12_5": "32 123,11 zł",
+  "socialDeduction": {
+    "ryczalt12": "ryczalt",
+    "ryczalt8_5": "ryczalt",
+    "ryczalt8_5_12_5": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "34 332,40 zł",
+  "taxScale": "29 137,07 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`Ryczałt – progi składki zdrowotnej a składki społeczne (art. 81 ust. 2g) > przychód 75000 1`] = `
+{
+  "best": "Skala podatkowa | 30 937,07 zł",
+  "healthMonths": "12",
+  "income": "75 000,00 zł",
+  "ryczalt12": "35 167,37 zł",
+  "ryczalt8_5": "33 398,11 zł",
+  "ryczalt8_5_12_5": "33 398,11 zł",
+  "socialDeduction": {
+    "ryczalt12": "ryczalt",
+    "ryczalt8_5": "ryczalt",
+    "ryczalt8_5_12_5": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "37 182,40 zł",
+  "taxScale": "30 937,07 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`Ryczałt – progi składki zdrowotnej a składki społeczne (art. 81 ust. 2g) > przychód 81459,48 1`] = `
+{
+  "best": "Skala podatkowa | 31 772,17 zł",
+  "healthMonths": "12",
+  "income": "81 459,48 zł",
+  "ryczalt12": "35 942,51 zł",
+  "ryczalt8_5": "33 947,16 zł",
+  "ryczalt8_5_12_5": "33 947,16 zł",
+  "socialDeduction": {
+    "ryczalt12": "ryczalt",
+    "ryczalt8_5": "ryczalt",
+    "ryczalt8_5_12_5": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "38 409,70 zł",
+  "taxScale": "31 772,17 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`Ryczałt – progi składki zdrowotnej a składki społeczne (art. 81 ust. 2g) > przychód 300000 1`] = `
+{
+  "best": "Ryczałt 8,5% | 56 340,43 zł",
+  "healthMonths": "12",
+  "income": "300 000,00 zł",
+  "ryczalt12": "65 914,92 zł",
+  "ryczalt8_5": "56 340,43 zł",
+  "ryczalt8_5_12_5": "63 635,28 zł",
+  "socialDeduction": {
+    "ryczalt12": "ryczalt",
+    "ryczalt8_5": "ryczalt",
+    "ryczalt8_5_12_5": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "86 717,43 zł",
+  "taxScale": "109 041,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`Ryczałt – progi składki zdrowotnej a składki społeczne (art. 81 ust. 2g) > przychód 318000 1`] = `
+{
+  "best": "Ryczałt 8,5% | 57 870,43 zł",
+  "healthMonths": "12",
+  "income": "318 000,00 zł",
+  "ryczalt12": "68 074,92 zł",
+  "ryczalt8_5": "57 870,43 zł",
+  "ryczalt8_5_12_5": "65 865,33 zł",
+  "socialDeduction": {
+    "ryczalt12": "ryczalt",
+    "ryczalt8_5": "ryczalt",
+    "ryczalt8_5_12_5": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "90 918,18 zł",
+  "taxScale": "116 421,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`Ryczałt – progi składki zdrowotnej a składki społeczne (art. 81 ust. 2g) > przychód 322000 1`] = `
+{
+  "best": "Ryczałt 8,5% | 65 845,07 zł",
+  "healthMonths": "12",
+  "income": "322 000,00 zł",
+  "ryczalt12": "76 050,03 zł",
+  "ryczalt8_5": "65 845,07 zł",
+  "ryczalt8_5_12_5": "73 885,89 zł",
+  "socialDeduction": {
+    "ryczalt12": "ryczalt",
+    "ryczalt8_5": "ryczalt",
+    "ryczalt8_5_12_5": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "91 874,18 zł",
+  "taxScale": "118 061,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`Ryczałt – progi składki zdrowotnej a składki społeczne (art. 81 ust. 2g) > wiele stawek z ZUS: 100 000 @ 12% + 100 000 @ 8,5% 1`] = `
+{
+  "best": "Ryczałt (wiele stawek) łącznie | 50 877,67 zł",
+  "healthMonths": "12",
+  "income": "200 000,00 zł",
+  "ratesHealthRyczalt": "9966,96 zł",
+  "ratesSocial": "23 121,12 zł",
+  "ratesTotal": "50 877,67 zł",
+  "ryczalt12": "10 413,42 zł",
+  "ryczalt8_5": "7376,17 zł",
+  "socialDeduction": {
+    "ratesTotal": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "63 748,43 zł",
+  "taxScale": "68 041,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Tax brackets > income above solidarity threshold (revenue 1 500 000) exercises 4% solidarity in scale, linear, and IP BOX paths 1`] = `
 {
+  "best": "Podatek liniowy + IP BOX | 324 502,11 zł",
+  "healthMonths": "12",
   "income": "1 500 000,00 zł",
-  "taxLinear": "375 257,00 zł",
-  "taxLinearIpBox": "307 757,00 zł",
-  "taxScale": "607 400,00 zł",
-  "taxScaleIpBox": "491 150,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxLinearIpBox": "linear",
+    "taxScale": "income",
+    "taxScaleIpBox": "income",
+  },
+  "taxLinear": "391 927,34 zł",
+  "taxLinearIpBox": "324 502,11 zł",
+  "taxScale": "620 116,62 zł",
+  "taxScaleIpBox": "503 995,39 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Tax brackets > income below tax-free quota uses min health for both scale and linear 1`] = `
 {
+  "best": "Skala podatkowa | 28 311,60 zł",
+  "healthMonths": "12",
   "income": "25 000,00 zł",
-  "taxLinear": "8954,29 zł",
-  "taxScale": "5190,48 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "28 311,60 zł",
+  "taxScale": "28 311,60 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Tax brackets > income deep in the 32% bracket (revenue 300 000, costs 10 000) 1`] = `
 {
+  "best": "Podatek liniowy | 84 420,53 zł",
+  "healthMonths": "12",
   "income": "290 000,00 zł",
-  "taxLinear": "66 631,00 zł",
-  "taxScale": "91 300,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "84 420,53 zł",
+  "taxScale": "104 941,46 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Tax brackets > income exactly at tax-free amount (30 000) - boundary 1`] = `
 {
+  "best": "Skala podatkowa | 28 311,60 zł",
+  "healthMonths": "12",
   "income": "30 000,00 zł",
-  "taxLinear": "9904,29 zł",
-  "taxScale": "5190,48 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "28 632,40 zł",
+  "taxScale": "28 311,60 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
 }
 `;
 
 exports[`Tax brackets > income exactly at the 12% threshold (120 000) - boundary 1`] = `
 {
+  "best": "Skala podatkowa | 39 865,69 zł",
+  "healthMonths": "12",
   "income": "120 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "45 732,40 zł",
+  "taxScale": "39 865,69 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`ZUS – umowa o pracę i wakacje składkowe > umowa o pracę ≥ minimalnego: bez składek społecznych, etat 80 000 w innych dochodach; wakacje nie przysługują 1`] = `
+{
+  "best": "Ryczałt 8,5% | 19 743,36 zł",
+  "healthMonths": "12",
+  "income": "120 000,00 zł",
+  "ryczalt12": "23 768,94 zł",
+  "ryczalt8_5": "19 743,36 zł",
+  "socialDeduction": {
+    "ryczalt12": "none",
+    "ryczalt8_5": "none",
+    "taxLinear": "none",
+    "taxScale": "none",
+  },
   "taxLinear": "27 562,80 zł",
-  "taxScale": "21 600,00 zł",
+  "taxScale": "41 200,00 zł",
+  "zusFpTotal": "0,00 zł",
+  "zusHolidayStatus": "Nie przysługują: przy umowie o pracę ≥ minimalnego nie podlegasz obowiązkowo ubezpieczeniom społecznym z JDG.",
+  "zusSchedule": "I–XII etat – bez składek społecznych z JDG",
+  "zusSocialTotal": "0,00 zł",
+}
+`;
+
+exports[`ZUS – umowa o pracę i wakacje składkowe > wakacje składkowe nie przysługują: ulga na start od 1.05.2026 1`] = `
+{
+  "best": "Skala podatkowa | 9720,77 zł",
+  "healthMonths": "8",
+  "income": "60 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "14 941,87 zł",
+  "taxScale": "9720,77 zł",
+  "zusFpTotal": "0,00 zł",
+  "zusHolidayStatus": "Nie przysługują w 2026 r.: pierwszy miesiąc podlegania ubezpieczeniom społecznym to 11.2026 (w uldze na start wakacje nie przysługują), a wniosek składa się w miesiącu poprzedzającym zwolnienie — najwcześniej za 01.2027.",
+  "zusSchedule": "I–IV przed rozpoczęciem działalności · V–X ulga na start · XI–XII mały ZUS",
+  "zusSocialTotal": "912,36 zł",
+}
+`;
+
+exports[`ZUS – umowa o pracę i wakacje składkowe > wakacje składkowe po uldze na start (start 15.09.2025 → najwcześniej VI) 1`] = `
+{
+  "best": "Skala podatkowa | 20 283,06 zł",
+  "healthMonths": "12",
+  "income": "100 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear (wakacje 6)",
+    "taxScale": "income (wakacje 6)",
+  },
+  "taxLinear": "26 160,34 zł",
+  "taxScale": "20 283,06 zł",
+  "zusFpTotal": "0,00 zł",
+  "zusHolidayStatus": "Przysługują za jeden miesiąc od 06.2026 (wniosek RWS najwcześniej w 05.2026). Miesiąc dobierany osobno dla każdego wariantu. Zwykle najkorzystniejszy jest miesiąc z najwyższymi składkami: 06.2026 (−456,18 zł).",
+  "zusSchedule": "I–III ulga na start · IV–V mały ZUS · VI wakacje składkowe · VII–XII mały ZUS",
+  "zusSocialTotal": "3649,44 zł",
+}
+`;
+
+exports[`ZUS – umowa o pracę i wakacje składkowe > wakacje składkowe przy pełnym ZUS przez cały rok 1`] = `
+{
+  "best": "Ryczałt 12% | 52 202,76 zł",
+  "healthMonths": "12",
+  "income": "170 000,00 zł",
+  "ryczalt12": "52 202,76 zł",
+  "socialDeduction": {
+    "ryczalt12": "ryczalt (wakacje 1)",
+    "taxLinear": "linear (wakacje 1)",
+    "taxScale": "income (wakacje 1)",
+  },
+  "taxLinear": "55 373,53 zł",
+  "taxScale": "54 604,67 zł",
+  "zusFpTotal": "1523,17 zł",
+  "zusHolidayStatus": "Przysługują za jeden miesiąc od 01.2026 (wniosek RWS najwcześniej w 12.2025). Miesiąc dobierany osobno dla każdego wariantu. Zwykle najkorzystniejszy jest miesiąc z najwyższymi składkami: 01.2026 (−1926,76 zł).",
+  "zusSchedule": "I wakacje składkowe · II–XII pełny ZUS",
+  "zusSocialTotal": "21 194,36 zł",
+}
+`;
+
+exports[`ZUS – zwolnienie z FP/FS ze względu na wiek > kobieta 56 lat – zwolniona z FP/FS przez cały 2026 1`] = `
+{
+  "best": "Skala podatkowa | 40 652,99 zł",
+  "healthMonths": "12",
+  "income": "130 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "46 390,16 zł",
+  "taxScale": "40 652,99 zł",
+  "zusFpTotal": "0,00 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "21 459,48 zł",
+}
+`;
+
+exports[`ZUS – zwolnienie z FP/FS ze względu na wiek > mężczyzna kończy 60 lat 1.06.2026 – zwolnienie już od VI 1`] = `
+{
+  "best": "Skala podatkowa | 41 199,95 zł",
+  "healthMonths": "12",
+  "income": "130 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "46 923,48 zł",
+  "taxScale": "41 199,95 zł",
+  "zusFpTotal": "692,35 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "22 151,83 zł",
+}
+`;
+
+exports[`ZUS – zwolnienie z FP/FS ze względu na wiek > mężczyzna kończy 60 lat 15.06.2026 – FP/FS do VI, zwolnienie od VII 1`] = `
+{
+  "best": "Skala podatkowa | 41 309,33 zł",
+  "healthMonths": "12",
+  "income": "130 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "47 030,14 zł",
+  "taxScale": "41 309,33 zł",
+  "zusFpTotal": "830,82 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "22 290,30 zł",
+}
+`;
+
+exports[`ZUS – ścieżki składek i daty rozpoczęcia > brak daty: pełny ZUS z chorobową przez cały rok (120 000 przychodu) 1`] = `
+{
+  "best": "Skala podatkowa | 35 665,69 zł",
+  "healthMonths": "12",
+  "income": "100 000,00 zł",
+  "ryczalt12": "44 314,92 zł",
+  "socialDeduction": {
+    "ryczalt12": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "41 932,40 zł",
+  "taxScale": "35 665,69 zł",
+  "zusFpTotal": "1661,64 zł",
+  "zusSchedule": "I–XII pełny ZUS",
+  "zusSocialTotal": "23 121,12 zł",
+}
+`;
+
+exports[`ZUS – ścieżki składek i daty rozpoczęcia > mały ZUS bez ulgi od 1.04.2026 1`] = `
+{
+  "best": "Skala podatkowa | 15 393,44 zł",
+  "healthMonths": "9",
+  "income": "75 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "20 728,77 zł",
+  "taxScale": "15 393,44 zł",
+  "zusFpTotal": "0,00 zł",
+  "zusSchedule": "I–III przed rozpoczęciem działalności · IV–XII mały ZUS",
+  "zusSocialTotal": "4105,62 zł",
+}
+`;
+
+exports[`ZUS – ścieżki składek i daty rozpoczęcia > mały ZUS bez ulgi od 16.03.2026 (niepełny miesiąc: podstawa × 16/31) 1`] = `
+{
+  "best": "Skala podatkowa | 14 529,44 zł",
+  "healthMonths": "10",
+  "income": "70 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "20 319,84 zł",
+  "taxScale": "14 529,44 zł",
+  "zusFpTotal": "0,00 zł",
+  "zusSchedule": "I–II przed rozpoczęciem działalności · III–XII mały ZUS",
+  "zusSocialTotal": "4341,07 zł",
+}
+`;
+
+exports[`ZUS – ścieżki składek i daty rozpoczęcia > mały ZUS od 10.02.2024 kończy się w II 2026, potem pełny ZUS 1`] = `
+{
+  "best": "Skala podatkowa | 37 542,16 zł",
+  "healthMonths": "12",
+  "income": "120 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "43 350,06 zł",
+  "taxScale": "37 542,16 zł",
+  "zusFpTotal": "1384,70 zł",
+  "zusSchedule": "I–II mały ZUS · III–XII pełny ZUS",
+  "zusSocialTotal": "20 179,96 zł",
+}
+`;
+
+exports[`ZUS – ścieżki składek i daty rozpoczęcia > pełny ZUS od 20.05.2026 (niepełny V, FP od podstawy proporcjonalnej), bez chorobowej 1`] = `
+{
+  "best": "Skala podatkowa | 27 836,12 zł",
+  "healthMonths": "8",
+  "income": "100 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "33 145,01 zł",
+  "taxScale": "27 836,12 zł",
+  "zusFpTotal": "1022,89 zł",
+  "zusSchedule": "I–IV przed rozpoczęciem działalności · V–XII pełny ZUS",
+  "zusSocialTotal": "13 210,27 zł",
+}
+`;
+
+exports[`ZUS – ścieżki składek i daty rozpoczęcia > składki społeczne wyłączone – data nadal wyznacza miesiące zdrowotnej (8) 1`] = `
+{
+  "best": "Skala podatkowa | 17 400,00 zł",
+  "healthMonths": "8",
+  "income": "100 000,00 zł",
+  "ryczalt12": "18 245,96 zł",
+  "socialDeduction": {
+    "ryczalt12": "none",
+    "taxLinear": "none",
+    "taxScale": "none",
+  },
+  "taxLinear": "22 969,00 zł",
+  "taxScale": "17 400,00 zł",
+}
+`;
+
+exports[`ZUS – ścieżki składek i daty rozpoczęcia > ulga na start od 1.01.2026 → mały ZUS od VII 1`] = `
+{
+  "best": "Skala podatkowa | 17 462,29 zł",
+  "healthMonths": "12",
+  "income": "90 000,00 zł",
+  "ryczalt12": "23 777,57 zł",
+  "socialDeduction": {
+    "ryczalt12": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "23 521,32 zł",
+  "taxScale": "17 462,29 zł",
+  "zusFpTotal": "0,00 zł",
+  "zusSchedule": "I–VI ulga na start · VII–XII mały ZUS",
+  "zusSocialTotal": "2737,08 zł",
+}
+`;
+
+exports[`ZUS – ścieżki składek i daty rozpoczęcia > ulga na start od 15.09.2025 (przed 2026: ulga I–III, mały ZUS IV–XII) 1`] = `
+{
+  "best": "Skala podatkowa | 20 643,44 zł",
+  "healthMonths": "12",
+  "income": "100 000,00 zł",
+  "ryczalt8_5": "21 800,01 zł",
+  "socialDeduction": {
+    "ryczalt8_5": "ryczalt",
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "26 529,84 zł",
+  "taxScale": "20 643,44 zł",
+  "zusFpTotal": "0,00 zł",
+  "zusSchedule": "I–III ulga na start · IV–XII mały ZUS",
+  "zusSocialTotal": "4105,62 zł",
+}
+`;
+
+exports[`ZUS – ścieżki składek i daty rozpoczęcia > ulga na start od 16.03.2026 (w trakcie miesiąca: niepełny III + 6 pełnych) 1`] = `
+{
+  "best": "Skala podatkowa | 14 281,15 zł",
+  "healthMonths": "10",
+  "income": "80 000,00 zł",
+  "socialDeduction": {
+    "taxLinear": "linear",
+    "taxScale": "income",
+  },
+  "taxLinear": "19 812,09 zł",
+  "taxScale": "14 281,15 zł",
+  "zusFpTotal": "0,00 zł",
+  "zusSchedule": "I–II przed rozpoczęciem działalności · III–IX ulga na start · X–XII mały ZUS",
+  "zusSocialTotal": "1368,54 zł",
 }
 `;

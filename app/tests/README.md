@@ -103,7 +103,7 @@ year, as before), `setFamilyShare(percent)`, `setSpouseIncome(value)`,
 
 Snapshot note (family change): only `TAX_CONSTANTS > matches the recorded
 baseline` changes (new „Ulgi rodzinne” constants). Review and run
-`npm run test:update`.
+`pnpm test:update`.
 
 ### 5. `toggles.test.js` (no snapshots)
 
@@ -124,10 +124,10 @@ baseline` changes (new keys such as `PIT_SCALE_BANDS`,
 `SOLIDARITY_INCLUDES_IP_BOX`; removed `TAX_THRESHOLD_12`, `PIT_RATE_12`,
 `PIT_RATE_32`) and `TAX_CONSTANTS > derived constants match the recorded
 baseline` was replaced by explicit assertions (its snapshot is obsolete).
-All calculator snapshots are unchanged. Review and run `npm run test:update`.
+All calculator snapshots are unchanged. Review and run `pnpm test:update`.
 
 Note: social contributions are ON by default, so every older snapshot changed
-when this feature landed. Review the diff and run `npm run test:update`.
+when this feature landed. Review the diff and run `pnpm test:update`.
 
 ## How It Works
 
@@ -188,13 +188,13 @@ npm test
 Runs the full suite once.
 
 ```bash
-npm run test:watch
+pnpm test:watch
 ```
 
 Runs tests in watch mode while you work.
 
 ```bash
-npm run test:update
+pnpm test:update
 ```
 
 Updates snapshots.
@@ -205,16 +205,16 @@ Use this only when the new results are intentional and reviewed.
 
 ### If you refactor code and expect no behavioral change
 
-1. Run `npm test`
+1. Run `pnpm test`
 2. If snapshots fail, inspect the diff
 3. If the result should not have changed, fix the code
 
 ### If you intentionally change tax rules or calculator behavior
 
 1. Update `taxConstants.js` or calculator logic
-2. Run `npm test`
+2. Run `pnpm test`
 3. Review all failing snapshot diffs carefully
-4. If the new values are correct, run `npm run test:update`
+4. If the new values are correct, run `pnpm test:update`
 5. Commit the updated snapshots together with the code change
 
 ## When Constants Change
